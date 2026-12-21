@@ -137,46 +137,68 @@
     </section>
 
     <!-- 9 -->
-    <section class="sl" data-title="짝 활동 · 냄새로 장소 맞히기">
-      <h2>짝의 설명을 듣고 장소 맞히기</h2>
-      <p class="prompt">장소 이름은 빼고 냄새로만 설명하세요.</p>
+    <section class="sl partner" data-title="짝 활동 · 냄새로 장소 맞히기">
+      <h2>냄새만 설명하면 짝이 맞힐 수 있을까요?</h2>
       <div class="pair">
         <div class="stopwatch">
           <p id="phase" aria-live="polite">짝 활동</p>
           <strong id="remaining" role="timer">02:00</strong>
           <div><button class="action" id="startPair">시작</button><button class="minor" id="resetPair">다시</button></div>
         </div>
-        <ol id="turns">
-          <li><b>20초</b>학교 안에서 한 곳 떠올리기</li>
-          <li><b>40초</b>내가 설명하고 짝이 맞히기</li>
-          <li><b>40초</b>서로 역할 바꾸기</li>
-          <li><b>20초</b>결정적인 단서 한 가지 말하기</li>
-        </ol>
+        <div class="pair-task">
+          <ol class="places" aria-label="장소 세 곳">
+            <li><b>1</b>급식실</li><li><b>2</b>운동장</li><li><b>3</b>도서관</li>
+          </ol>
+          <div id="pairText" aria-live="polite">
+            <h3 id="pairTitle"></h3><p id="pairPrompt"></p>
+          </div>
+          <button class="minor" id="pairHelp" aria-expanded="false" aria-controls="pairExample">힌트 보기</button>
+          <p id="pairExample" hidden></p>
+        </div>
+      </div>
+      <div id="pairOrder"><p>장소 고르기 20초　→　한 명씩 40초　→　들은 단서 말하기 20초</p><button class="minor" id="openClues">단서 모으기</button></div>
+      <div id="collect" hidden role="group" aria-label="짝에게 들은 냄새 고르기">
+        <span>짝에게 들은 단서</span>
+        <button data-clue="0" aria-pressed="false">갓 지은 밥</button>
+        <button data-clue="1" aria-pressed="false">젖은 흙</button>
+        <button data-clue="2" aria-pressed="false">새 책</button>
       </div>
     </section>
 
     <!-- 10 -->
-    <section class="sl photo" data-title="AI 향 맞히기">
-      <img class="portrait" src="assets/atelier.webp" alt="나무 받침에 올려 둔 갈색 스포이트 병">
-      <h2>이번에는 AI가 맞혀요</h2>
-      <p class="prompt">AI는 여러분의 글을 읽고 <br>향료 14가지 중 하나를 골라요.</p>
-      <ol class="lesson-list plain game-steps">
-        <li class="f">시향지와 같은 번호의 병을 골라요.</li>
-        <li class="f">향료 이름을 빼고 10자 이상 적어요.</li>
-        <li class="f">AI가 틀리면 단서를 하나 더 알려 줘요.</li>
-      </ol>
+    <section class="sl language" data-title="향을 표현하는 세 가지 단서">
+      <h2>향을 설명하는 세 가지 단서</h2>
+      <p class="prompt">한 줄에 하나씩 골라 보세요. 세기만 바꾸면 어디에서 맡는 것 같나요?</p>
+      <div class="word-lines">
+        <div role="group" aria-label="닮은 것" id="like">
+          <h3>무엇과 닮았나요?</h3>
+          <button>갓 지은 밥</button><button>젖은 흙</button><button>새 책</button>
+        </div>
+        <div role="group" aria-label="느낌" id="feel">
+          <h3>어떤 느낌인가요?</h3>
+          <button>구수한</button><button>산뜻한</button><button>포근한</button>
+        </div>
+        <div role="group" aria-label="세기" id="strength">
+          <h3>얼마나 진한가요?</h3>
+          <button>은은하게</button><button>진하게</button>
+        </div>
+      </div>
+      <div class="composed">
+        <p id="modelLine" aria-live="polite"><em></em>처럼 <em></em> 냄새가 <em></em> 나요.</p>
+        <button class="minor" id="resetWords">다시 고르기</button>
+      </div>
     </section>
 
     <!-- 11 -->
-    <section class="sl" data-title="설명 규칙과 점수">
+    <section class="sl compare-words" data-title="두 설명 비교하고 바꿔 말하기">
       <h2>어느 문장을 들으면 향이 더 잘 떠오르나요?</h2>
-      <p class="prompt">두 문장을 읽고 한쪽에 손을 들어 보세요.</p>
+      <p class="prompt">한쪽에 손을 들고, 도움이 된 낱말을 짚어 보세요.</p>
       <div class="choices" role="group" aria-label="향이 더 잘 떠오르는 문장 고르기">
-        <button aria-pressed="false" data-feedback="달콤한 향은 사탕에서도, 과일에서도 나요. 어떤 단서를 더 줄까요?"><b>A</b>정말 달콤한 냄새가 나요.</button>
-        <button aria-pressed="false" data-feedback="‘갓 구운’과 ‘고소해요’가 더해지니 따뜻한 빵집이 떠올라요."><b>B</b>갓 구운 쿠키처럼 달고 고소해요.</button>
+        <button aria-pressed="false" data-feedback="달콤한 향은 사탕에서도 나요. 무엇과 닮았는지 한 가지 더 말해 볼까요?"><b>A</b><span>정말 달콤한 냄새가 나요.</span></button>
+        <button aria-pressed="false" data-feedback="어떤 향인지 ‘갓 구운 쿠키’로 비유하고 ‘은은하게’로 세기를 전했어요."><b>B</b><span>갓 구운 쿠키처럼 달콤한 냄새가 은은하게 나요.</span></button>
       </div>
-      <p class="feedback" aria-live="polite" id="feedback">어떤 낱말이 도움이 됐나요?</p>
-      <div class="scoring f"><p>한 병에 <strong>세 번</strong>까지 도전해요.</p><span>첫 번째 <b>3점</b></span><span>두 번째 <b>2점</b></span><span>세 번째 <b>1점</b></span></div>
+      <p class="feedback" aria-live="polite" id="feedback">‘달콤한’은 닮은 것, 느낌, 세기 중 어디에 해당할까요?</p>
+      <p class="rephrase f">이번엔 짝이 설명한 냄새에 <em>느낌과 세기</em>를 더해 말해 보세요.</p>
     </section>
 
     <!-- 12 -->
@@ -190,15 +212,15 @@
 
     <!-- 13 -->
     <section class="sl whiteboard" data-title="우리 반의 첫 문장">
-      <h2>우리 반의 첫 문장</h2>
-      <p class="prompt">무엇과 닮았나요? 향이 얼마나 진한가요?</p>
+      <h2>우리 반의 한 문장으로 AI와 연습하기</h2>
+      <p class="prompt">시향지와 같은 번호의 병을 골라요. AI는 글만 읽고 향료 14가지 중 하나를 골라요.</p>
       <div class="draft">
-        <label for="sentence">친구들이 말한 단서 두 가지를 한 문장으로 적어 보세요.</label>
-        <textarea id="sentence" rows="2" maxlength="200" placeholder="여기에 우리 반의 문장을 적으세요."></textarea>
+        <label for="sentence">닮은 것과 느낌, 세기를 담아 향료 이름 없이 10자 이상 적어 보세요.</label>
+        <textarea id="sentence" rows="2" maxlength="200" placeholder="무엇처럼 어떤 냄새가 얼마나 진하게 나나요?"></textarea>
         <div class="row between"><div class="row"><button class="minor" id="sample">예문 넣기</button><button class="minor" id="clearText">지우기</button></div>
           <span id="length" role="status">0자 / 10자 이상</span></div>
       </div>
-      <div class="bottom-line"><p>향료 이름을 빼고 함께 읽어 볼까요?</p><button class="action" data-tab="practice">함께 연습 <svg><use href="#arrow"/></svg></button></div>
+      <div class="bottom-line"><div class="game-rule"><p>AI가 틀리면 단서를 하나 더 주세요.</p><p>한 병에 세 번까지 <b>첫 번째 3점</b>두 번째 2점　세 번째 1점</p></div><button class="action" data-tab="practice">함께 연습 <svg><use href="#arrow"/></svg></button></div>
     </section>
 
     <!-- 14 -->

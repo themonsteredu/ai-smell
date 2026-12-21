@@ -163,25 +163,49 @@ body.on-cover .topbar .crest,body.on-cover .topbar .iconbtn{color:#8a6f36;border
 .status{position:absolute;top:26px;left:0;right:0;text-align:center;font-size:12px;letter-spacing:.18em;color:var(--gold-lt);font-weight:600;z-index:80}
 .status b{color:var(--gold-pale)}
 .counter{position:absolute;top:52px;left:0;right:0;text-align:center;font-size:11px;letter-spacing:.1em;color:rgba(233,215,166,.5);z-index:80}
-.fan{position:absolute;left:50%;bottom:52px;transform:translateX(-50%)}
+.tarot-room{--bottom:78px;user-select:none;-webkit-user-select:none}
+.status,.counter{pointer-events:none}
+.fan-window{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;overflow-anchor:none}
+.fan-window::-webkit-scrollbar{display:none}
+.fan-window.still{overflow-x:hidden}
+.fan-window.dragging,.fan-window.dragging .card{cursor:grabbing}
+.fan{position:absolute;left:0;bottom:var(--bottom);width:100%}
+.fan-controls{position:absolute;top:82px;left:50%;transform:translateX(-50%);z-index:80;
+  width:min(300px,100% - 34px);display:flex;align-items:center;gap:6px}
+.fan-controls[hidden]{display:none}
+.fan-controls button{width:44px;height:44px;flex:none;display:grid;place-items:center;padding:0;
+  background:none;border:0;color:var(--gold-pale);touch-action:manipulation}
+.fan-controls button:before{content:"";width:10px;height:10px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(135deg)}
+.fan-controls button:last-child:before{transform:rotate(-45deg)}
+.fan-controls button:disabled{opacity:.28;cursor:default}
+.fan-controls input{appearance:none;-webkit-appearance:none;min-width:0;width:100%;height:44px;
+  margin:0;padding:0;background:linear-gradient(rgba(233,215,166,.55),rgba(233,215,166,.55)) center/100% 2px no-repeat;cursor:grab;touch-action:pan-y}
+.fan-controls input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:19px;height:19px;background:var(--gold-pale);border:3px solid var(--navy);border-radius:50%}
+.fan-controls input::-moz-range-thumb{width:14px;height:14px;background:var(--gold-pale);border:3px solid var(--navy);border-radius:50%}
+.fan-controls :focus-visible,.card:focus-visible{outline:2px solid var(--gold-lt);outline-offset:2px}
+.fan.spread .card:not(.chosen):not(.done){transition:opacity .4s ease}
+.fan.spread .card{filter:drop-shadow(0 4px 5px rgba(0,0,0,.42))}
+.fan.spread .back{box-shadow:none}
 .fan.locked{pointer-events:none}
 .card{
-  position:absolute;width:var(--cardw);height:var(--cardh);left:calc(var(--cardw) / -2);bottom:0;
-  border:0;background:transparent;padding:0;perspective:1200px;transform-origin:50% 165%;
+  position:absolute;width:var(--cardw);height:var(--cardh);left:calc(50% - var(--cardw) / 2);bottom:0;
+  border:0;background:transparent;padding:0;perspective:1200px;transform-origin:50% 50%;
   transform:translate(var(--x,0px),var(--y,0px)) rotate(var(--r,0deg));
   transition:transform .42s cubic-bezier(.34,.1,.68,.55),opacity .4s ease;
   filter:drop-shadow(0 8px 16px rgba(0,0,0,.5))
 }
-.fan:not(.locked) .card:hover{transform:translate(var(--x,0px),calc(var(--y,0px) - 30px)) rotate(var(--r,0deg));z-index:50;filter:drop-shadow(0 16px 34px rgba(207,174,98,.42))}
+@media(hover:hover){
+.fan-window:not(.dragging) .fan:not(.locked) .card:hover,.fan:not(.locked) .card:focus-visible{transform:translate(var(--x,0px),calc(var(--y,0px) - 30px)) rotate(var(--r,0deg));z-index:50;filter:drop-shadow(0 16px 34px rgba(207,174,98,.42))}
+}
 .card.hide{opacity:0;pointer-events:none}
 .inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .75s cubic-bezier(.4,.05,.3,1)}
 .face{position:absolute;inset:0;border-radius:7px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
 .back{background:var(--back) center/cover no-repeat,#1f2a44;box-shadow:0 10px 26px rgba(0,0,0,.5)}
 .front{transform:rotateY(180deg);background:var(--tile);border:1px solid rgba(207,174,98,.6)}
 .front img{width:100%;height:100%;object-fit:cover;display:block}
-.card.chosen{transform:translate(0px,-150px) scale(1.18);z-index:99}
+.card.chosen{transform:translate(var(--center),var(--lift)) scale(var(--zoom,1.18));z-index:99}
 .card.picked .inner{transform:rotateY(180deg)}
-.card.done{opacity:0;transform:translate(0px,-180px) scale(.55)}
+.card.done{opacity:0;transform:translate(var(--center),calc(var(--lift) - 20px)) scale(.55)}
 
 /* ── 뽑은 카드 칸 ───────────────────────── */
 .slots{display:flex;flex-direction:column;gap:12px;margin-top:22px}
@@ -238,10 +262,9 @@ body.on-cover .topbar .crest,body.on-cover .topbar .iconbtn{color:#8a6f36;border
 @media(max-width:700px){
   :root{--cardw:82px;--cardh:140px}
   .scent-grid{grid-template-columns:1fr}
-  .tarot-room{height:400px}
-  .fan{bottom:36px}
-  .card.chosen{transform:translate(0px,-108px) scale(1.35)}
-  .card.done{transform:translate(0px,-128px) scale(.6)}
+  .tarot-room{height:400px;--bottom:55px;--zoom:1.35}
+  .status{font-size:clamp(12px,3.6vw,15px);letter-spacing:0;top:25px;line-height:1.4;padding:0 13px;word-break:keep-all}
+  .counter{top:54px;font-size:12px;color:var(--gold-pale);letter-spacing:.04em}
   .nav{flex-direction:column}
   .nav .mid{flex-direction:column}
   .corners{background-size:56px 56px}
@@ -905,12 +928,20 @@ function drawScreen(){
    +`<div class="tarot-room">
       <div class="status" id="status">카드를 섞는 중<span class="dots"></span></div>
       <div class="counter" id="counter"></div>
-      <div class="fan locked" id="fan"></div></div>
+      <div class="fan-window still" id="fanWindow">
+        <div class="fan locked" id="fan" role="group" aria-label="펼친 타로 카드" inert></div>
+      </div>
+      <div class="fan-controls" id="fanControls" hidden>
+        <button type="button" aria-label="앞쪽 카드 보기" id="fanPrev"></button>
+        <input type="range" min="0" max="1000" value="500" aria-label="카드 펼침 위치" id="fanRange">
+        <button type="button" aria-label="뒤쪽 카드 보기" id="fanNext"></button>
+      </div></div>
     <div class="slots" id="slots"></div>
     <div class="nav"><button class="btn" onclick="state.draw=[];deck=null;prev()">이전</button>
       <div class="mid"><button class="btn" id="reshuffle" onclick="reshuffle()">다시 섞기</button>
       <button class="btn primary" id="go" disabled onclick="makeReading();next()">리딩 보기</button></div></div>`+mark;
-  buildFan();renderSlots();shuffle();
+  picking=false;
+  bindFan();buildFan();renderSlots();shuffle();
 }
 
 function buildFan(){
@@ -923,35 +954,138 @@ function els(){return [...document.querySelectorAll("#fan .card")]}
 function setVar(el,x,y,r){el.style.setProperty("--x",x+"px");el.style.setProperty("--y",y+"px");el.style.setProperty("--r",r+"deg")}
 function stack(){els().forEach((el,i)=>setVar(el,0,i*.35,(Math.random()*6-3).toFixed(1)))}
 function riffle(d){els().forEach((el,i)=>{const s=(i%2?1:-1)*d;setVar(el,s*72,i*.35,(s*9).toFixed(1))})}
-function geom(){
-  const room=document.querySelector(".tarot-room");
-  const w=room?room.clientWidth:800;
-  const cw=window.innerWidth<=700?82:132;
-  const n=deck.length,m=(n-1)/2;
-  return {m,dx:Math.max(3,Math.min(26,(w-cw-30)/(n-1))),dr:82/(n-1)};
-}
-function layout(){
-  const {m,dx,dr}=geom();
-  els().forEach((el,i)=>setVar(el,((i-m)*dx).toFixed(1),(Math.abs(i-m)*1.6).toFixed(1),((i-m)*dr).toFixed(1)));
+// Keep the fan curved around the visible centre, even at the two ends.
+// Touch scrolling and its momentum are native. Mouse users can drag the same strip.
+let fanView;
+function bindFan(){
+  const windowEl=document.getElementById("fanWindow"),fan=document.getElementById("fan");
+  const controls=document.getElementById("fanControls"),range=document.getElementById("fanRange");
+  const prev=document.getElementById("fanPrev"),next=document.getElementById("fanNext");
+  let cards=[],max=0,pitch=0,radius=0,angle=0,drag=null,moved=false;
+  const clamp=(n,low,high)=>Math.min(high,Math.max(low,n));
+  const position=()=>clamp(windowEl.scrollLeft,0,max);
+  function paint(){
+    if(!cards.length||!fan.isConnected)return;
+    const offset=position(),center=offset-max/2;
+    fan.style.setProperty("--center",center+"px");
+    cards.forEach((el,i)=>{
+      const x=(i-(cards.length-1)/2)*pitch;
+      const d=clamp((x-center)/radius,-1,1);
+      setVar(el,x,(d*d*angle*1.17).toFixed(1),(d*angle).toFixed(1));
+    });
+    if(max){
+      range.value=Math.round(offset/max*1000);
+      range.setAttribute("aria-valuetext",Math.round(offset/max*100)+"%");
+      prev.disabled=offset<1;
+      next.disabled=offset>max-1;
+    }
+  }
+  function layout(reset=false){
+    const fraction=!reset&&max?position()/max:.5;
+    cards=els();
+    const w=windowEl.clientWidth,cw=cards[0].offsetWidth,ch=cards[0].offsetHeight;
+    // Reserve room for the rotated outside corners. Give each finger a full tap target.
+    const compact=cw<100;
+    const touch=matchMedia("(any-pointer:coarse)").matches;
+    const spaced=touch||w<900;
+    angle=compact?19:spaced?22:30;
+    const a=angle*Math.PI/180;
+    const ends=Math.ceil(cw*Math.cos(a)+ch*Math.sin(a))+36;
+    pitch=spaced?(compact?51:60):(w-ends)/(cards.length-1);
+    max=Math.max(0,Math.round(pitch*(cards.length-1)+ends-w));
+    radius=Math.max(cw,(w-ends)/2+cw*.35);
+    fan.style.width=w+max+"px";
+    const bottom=parseFloat(getComputedStyle(fan).bottom);
+    const height=windowEl.clientHeight;
+    const lift=Math.max(height*.43,76+ch*(compact?1.35:1.18)/2)-(height-bottom-ch/2);
+    fan.style.setProperty("--lift",lift+"px");
+    windowEl.scrollLeft=Math.round(max*fraction);
+    controls.hidden=!max||fan.inert;
+    paint();
+  }
+  function freeze(value){
+    fan.classList.toggle("locked",value);
+    fan.inert=value;
+    windowEl.classList.toggle("still",value);
+    controls.hidden=value||!max;
+    if(value){
+      drag=null;
+      windowEl.classList.remove("dragging");
+      windowEl.scrollLeft=position();
+    }
+  }
+  const turn=direction=>{
+    const page=Math.max(1,Math.floor((windowEl.clientWidth-cards[0].offsetWidth)/pitch));
+    windowEl.scrollBy({left:direction*page*pitch,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"instant":"smooth"});
+  };
+  prev.onclick=()=>turn(-1);
+  next.onclick=()=>turn(1);
+  range.oninput=()=>{windowEl.scrollLeft=max*Number(range.value)/1000;paint()};
+  windowEl.addEventListener("scroll",paint,{passive:true});
+  windowEl.addEventListener("pointerdown",e=>{
+    if(!e.isPrimary||e.button!==0)return;
+    moved=false;
+    if(fan.inert||!max)return;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:position()};
+  });
+  windowEl.addEventListener("pointermove",e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const dx=e.clientX-drag.x;
+    if(!moved&&Math.hypot(dx,e.clientY-drag.y)<8)return;
+    moved=true;
+    if(e.pointerType!=="mouse")return;
+    windowEl.setPointerCapture(e.pointerId);
+    windowEl.classList.add("dragging");
+    windowEl.scrollLeft=drag.left-dx*windowEl.clientWidth/windowEl.getBoundingClientRect().width;
+  });
+  function endDrag(e){
+    if(drag?.id!==e.pointerId)return;
+    if(e.type==="pointercancel")moved=true;
+    drag=null;
+    windowEl.classList.remove("dragging");
+  }
+  windowEl.addEventListener("pointerup",endDrag);
+  windowEl.addEventListener("pointercancel",endDrag);
+  windowEl.addEventListener("click",e=>{
+    if(moved&&e.detail){e.preventDefault();e.stopPropagation()}
+  },true);
+  fan.addEventListener("focusin",e=>{
+    if(!max||!e.target.matches(".card:focus-visible"))return;
+    const index=cards.indexOf(e.target);
+    windowEl.scrollLeft=max/2+(index-(cards.length-1)/2)*pitch;
+  });
+  fanView={layout,freeze,center:()=>{windowEl.scrollLeft=Math.round(max/2)}};
 }
 function shuffle(){
   locked=true;
   const fan=document.getElementById("fan"),st=document.getElementById("status");
-  fan.classList.add("locked");
+  fan.classList.remove("spread");
+  fanView.freeze(true);
+  fanView.center();
   document.getElementById("reshuffle").disabled=true;
+  const later=(fn,ms)=>setTimeout(()=>{if(fan.isConnected)fn()},ms);
   st.innerHTML=`카드를 섞는 중<span class="dots"></span>`;
   stack();
-  setTimeout(()=>riffle(1),320);
-  setTimeout(stack,660);
-  setTimeout(()=>riffle(-1),980);
-  setTimeout(stack,1320);
-  setTimeout(()=>riffle(1),1600);
-  setTimeout(()=>{
-    layout();
-    st.innerHTML=`충분히 생각한 뒤, <b>마음이 가는 카드</b>를 고르세요`;
-    fan.classList.remove("locked");locked=false;
-    document.getElementById("reshuffle").disabled=false;updateCounter();
+  later(()=>riffle(1),320);
+  later(stack,660);
+  later(()=>riffle(-1),980);
+  later(stack,1320);
+  later(()=>riffle(1),1600);
+  later(()=>{
+    fanView.layout(true);
   },2000);
+  later(()=>{
+    fan.classList.add("spread");
+    fanView.freeze(false);locked=false;
+    fanHint();
+    document.getElementById("reshuffle").disabled=false;updateCounter();
+  },2430);
+}
+function fanHint(){
+  const st=document.getElementById("status");
+  st.innerHTML=document.getElementById("fanControls").hidden
+    ? `충분히 생각한 뒤, <b>${state.draw.length?"다음 카드":"마음이 가는 카드"}</b>를 고르세요`
+    : "좌우로 밀고 <b>원하는 카드</b>를 누르세요";
 }
 function reshuffle(){
   if(locked||picking)return;
@@ -974,7 +1108,7 @@ function renderSlots(pending){
 }
 
 function pick(i){
-  if(locked||picking||state.draw.length>=3)return;
+  if(locked||picking||state.draw.length>=3||!deck[i]||els()[i].disabled)return;
   let c=deck[i];
   if(state.draw.some(d=>d.ko===c.ko)){
     const rest=cards.filter(x=>!state.draw.some(d=>d.ko===x.ko));
@@ -983,26 +1117,27 @@ function pick(i){
   picking=true;
   const slotIndex=state.draw.length;
   const el=els()[i],fan=document.getElementById("fan"),st=document.getElementById("status");
-  fan.classList.add("locked");
+  fanView.freeze(true);
+  const later=(fn,ms)=>setTimeout(()=>{if(fan.isConnected)fn()},ms);
   st.innerHTML=`<b>${slotIndex+1}번째 카드</b>를 뒤집는 중<span class="dots"></span>`;
   renderSlots(slotIndex);
   const rev=Math.random()<.28;
   document.getElementById("front"+i).innerHTML=img(c,rev?'style="transform:rotate(180deg)"':"");
   el.classList.add("chosen");
-  setTimeout(()=>el.classList.add("picked"),480);
-  setTimeout(()=>{st.innerHTML=`<b>${c.ko}</b> · ${rev?"역방향":"정방향"}`},1250);
-  setTimeout(()=>{state.draw.push({...c,rev});renderSlots();el.classList.add("done")},2150);
-  setTimeout(()=>{
+  later(()=>el.classList.add("picked"),480);
+  later(()=>{st.innerHTML=`<b>${c.ko}</b> · ${rev?"역방향":"정방향"}`},1250);
+  later(()=>{state.draw.push({...c,rev});renderSlots();el.classList.add("done")},2150);
+  later(()=>{
     el.classList.remove("chosen","picked","done");
-    el.classList.add("hide");
+    el.classList.add("hide");el.disabled=true;
     picking=false;updateCounter();updateGo();
     if(state.draw.length<3){
-      fan.classList.remove("locked");
-      st.innerHTML=`충분히 생각한 뒤, <b>다음 카드</b>를 고르세요`;
+      fanView.freeze(false);
+      fanHint();
     }else st.innerHTML=`세 장이 모두 놓였습니다. <b>리딩 보기</b>를 눌러 주세요`;
   },2600);
 }
-window.addEventListener("resize",()=>{if(state.step===2&&!locked&&!picking)layout()});
+window.addEventListener("resize",()=>{if(state.step===2&&!locked){fanView.layout();if(!picking&&state.draw.length<3)fanHint()}});
 
 /* ── STEP 04 / 05 ──────────────────────── */
 function meaning(c){return c.rev?c.down:c.up}

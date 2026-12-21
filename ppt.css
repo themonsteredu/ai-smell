@@ -112,9 +112,6 @@ button:focus-visible,a:focus-visible{outline:4px solid #c98223;outline-offset:3p
 .choices b{border:1px solid currentColor;border-radius:50%;width:48px;height:48px;font-size:26px;display:grid;place-items:center}
 .choices button:first-child[aria-pressed=true]{color:var(--brick);background:var(--brick-l);border-color:var(--brick)}
 .feedback{margin:26px 0 0;font-size:27px;color:var(--teal);font-weight:600}
-.scoring{margin-top:57px;display:flex;align-items:center;gap:33px;padding-top:30px;border-top:1px solid #bfcac0;font-size:28px}
-.scoring p{flex:1}
-.scoring b{color:var(--teal);margin-left:8px;font-size:32px}
 .join-layout{display:grid;grid-template-columns:1fr 428px;gap:30px;align-items:center;margin-top:32px}
 .join-code{display:grid;grid-template-columns:342px 1fr;gap:26px;align-items:center}
 #qr{width:342px;height:342px;padding:34px;background:white;border:1px solid var(--rule);border-radius:14px;display:grid;place-items:center;text-align:center}
@@ -147,19 +144,49 @@ button:focus-visible,a:focus-visible{outline:4px solid #c98223;outline-offset:3p
 .journal button:hover{background:#f2f3ee}
 .journal button[aria-pressed=true]{background:var(--teal-l)}
 .journal button[aria-pressed=true] em{color:var(--teal);font-weight:600;text-decoration:underline;text-underline-offset:8px}
-.pair{display:grid;grid-template-columns:400px auto;gap:66px;align-items:center;margin-top:46px}
+.partner h2{font-size:49px}
+.pair{display:grid;grid-template-columns:350px 1fr;gap:54px;align-items:center;margin-top:28px;min-height:348px}
+.pair-task{align-self:stretch}
+.places{display:flex;gap:44px;align-items:center;margin:0;padding:15px 0;border-block:1px solid #b7c6be;list-style:none;font-size:30px;font-weight:600}
+.places b{color:var(--brick);font-size:25px;margin-right:12px}
+#pairTitle{color:var(--teal);font-size:32px;margin-top:26px}
+#pairPrompt{font-size:27px;margin-top:12px;line-height:1.45}
+#pairHelp{margin-top:16px;float:left;margin-right:16px;font-size:22px}
+#pairExample{font-size:24px;color:var(--teal);padding-top:16px;line-height:1.48;overflow:hidden}
+#pairOrder,#collect{border-top:2px solid var(--teal);display:flex;align-items:center;justify-content:space-between;gap:20px;margin-top:16px;padding-top:22px;font-size:27px}
+#pairOrder p{color:var(--mute)}
+#pairOrder button{font-size:23px;flex:none}
+#collect span{font-weight:600;margin-right:15px}
+#collect button,.word-lines button{border:1.5px solid #a9bfb4;border-radius:9px;min-height:70px;padding:6px 22px;flex:1;background:white;font-size:29px;font-weight:600}
+#collect button:hover,.word-lines button:hover{border-color:var(--teal)}
+#collect button[aria-pressed=true],.word-lines button[aria-pressed=true]{background:var(--teal);color:white;border-color:var(--teal)}
+.word-lines{margin-top:26px;border-top:2px solid var(--teal)}
+.word-lines>div{display:flex;align-items:center;gap:15px;padding:15px 0;border-bottom:1px solid #b7c6be}
+.word-lines h3{font-size:30px;font-weight:600;min-width:310px}
+.word-lines button{min-height:69px}
+.composed{display:flex;align-items:center;justify-content:space-between;gap:26px;margin-top:34px}
+.composed button{flex:none;font-size:22px}
+#modelLine{font-size:36px;line-height:1.55;font-weight:600}
+#modelLine em{border-bottom:3px solid #9db9a8;padding-bottom:3px}
+#modelLine em.empty{color:var(--mute);font-weight:400}
+.compare-words .choices{gap:24px}
+.compare-words .choices button{min-height:162px;padding:18px 24px;line-height:1.55;text-align:left;justify-content:flex-start}
+.compare-words .choices b{flex:none}
+.compare-words .feedback{min-height:70px}
+.rephrase{padding-top:25px;border-top:1px solid #b7c6be;font-size:31px;margin-top:20px;font-weight:600}
+.whiteboard .prompt{font-size:26px}
+.whiteboard .draft{margin-top:34px}
+.whiteboard .draft textarea{height:144px}
+.game-rule p{font-size:29px}
+.game-rule p+p{font-size:24px;color:var(--mute);margin-top:8px;font-weight:400}
+.game-rule b{color:var(--teal);margin:0 22px}
+.whiteboard .bottom-line{padding-top:19px;border-top:1px solid #b7c6be}
 .stopwatch{text-align:center}
 .stopwatch p{font-weight:600;color:var(--teal)}
 .stopwatch strong{display:block;font-size:108px;font-weight:600;letter-spacing:-.065em;font-variant-numeric:tabular-nums;margin-bottom:10px}
 .stopwatch>div{display:flex;gap:12px;justify-content:center}
 .stopwatch .minor{font-size:26px;min-width:114px}
 #startPair{min-width:160px}
-#turns{list-style:none;padding:0;margin:0;border-top:2px solid var(--teal)}
-#turns li{display:flex;align-items:center;min-height:90px;gap:32px;border-bottom:1px solid var(--rule);padding:10px 24px}
-#turns li b{color:var(--teal);font-weight:600;font-size:26px}
-#turns .current{background:var(--teal-l);font-weight:600}
-.game-steps{margin-top:44px}
-.game-steps.plain li{font-size:29px}
 .draft{margin-top:42px}
 .draft label{display:block;margin-bottom:14px;font-size:26px;color:var(--teal);font-weight:600}
 .draft textarea{display:block;width:100%;height:155px;background:#fff;border:1px solid #aabbb0;border-radius:8px;padding:18px 26px;font-size:36px;line-height:1.55;resize:none;letter-spacing:-.03em;word-break:break-word}
@@ -258,8 +285,6 @@ button:focus-visible,a:focus-visible{outline:4px solid #c98223;outline-offset:3p
 .vertical .routes li span{grid-row:1/3}
 .vertical .routes li b{margin:0 0 10px}
 .vertical .routes li p br{display:none}
-.vertical .scoring{flex-wrap:wrap;gap:24px;margin-top:40px}
-.vertical .scoring p{flex-basis:100%}
 .vertical .join-layout{grid-template-columns:1fr;gap:38px}
 .vertical .timer-box{padding:22px 15px;gap:22px}
 .vertical .join-code{gap:16px 28px}
@@ -269,13 +294,24 @@ button:focus-visible,a:focus-visible{outline:4px solid #c98223;outline-offset:3p
 .vertical .comparison span{display:flex;align-items:center}
 
 .vertical .journal button{grid-template-columns:1fr;gap:14px;padding:36px 22px;min-height:185px}
-.vertical .pair{grid-template-columns:1fr;gap:40px;margin-top:40px}
-.vertical .stopwatch strong{font-size:84px}
-.vertical #turns li{min-height:88px}
-.vertical .draft textarea{height:255px}
-.vertical .whiteboard .bottom-line{margin-top:54px}
-.vertical .game-steps{margin-top:23px}
-.vertical .game-steps.plain li{min-height:97px}
+.vertical .pair{grid-template-columns:1fr;gap:24px;margin-top:30px}
+.vertical .stopwatch{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;align-items:center;gap:0 20px}
+.vertical .stopwatch strong{font-size:72px;margin:0;line-height:1.25}
+.vertical .stopwatch>div{grid-column:2;grid-row:1/3}
+.vertical .places{justify-content:space-evenly;gap:12px}
+.vertical .pair-task{min-height:367px}
+.vertical #pairOrder,.vertical #collect{flex-wrap:wrap;margin-top:26px}
+.vertical #pairOrder p{font-size:26px}
+.vertical #collect span{width:100%}
+.vertical .word-lines>div{flex-wrap:wrap;gap:10px;padding:17px 0}
+.vertical .word-lines h3{width:100%;margin-bottom:4px}
+.vertical .word-lines button{font-size:28px;padding:8px 12px}
+.vertical .composed{flex-wrap:wrap;margin-top:25px}
+.vertical #modelLine{font-size:32px}
+.vertical .whiteboard .draft textarea{height:210px}
+.vertical .whiteboard .game-rule p+p{font-size:23px}
+.vertical .compare-words .choices button{min-height:138px}
+.vertical .whiteboard .bottom-line{margin-top:24px}
 @media(max-width:345px){
   #ctl button,#ctl #next{min-width:33px;padding:4px}
   #pg{min-width:50px;font-size:13px}

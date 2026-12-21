@@ -34,7 +34,9 @@
       {
         title: "향을 말로 표현하고 체험 준비하기",
         label: "짝 활동",
-        note: "9번에서 두 사람이 차례로 장소를 맞힙니다. 짝과 순서를 정하고 ‘시작’을 누르세요. 화면에 맞춰 역할을 바꿉니다.",
+        note: "9번에서 말할 순서를 정하고 ‘시작’을 누르세요. 10초 뒤에 예시가 나옵니다. 가슴 앞에 엄지를 세운 학생이 적으면 ‘힌트 보기’로 먼저 보여 주세요.",
+        rescue: "‘갓 지은 밥 냄새가 나요.’ 급식실이면 손가락 1개, 운동장이면 2개, 도서관이면 3개를 펴게 하세요. ‘어떤 말 때문에 그곳을 골랐어요?’라고 물으세요.",
+        bridge: "짝이 말문을 못 열면 듣는 친구가 ‘밥 냄새야, 흙냄새야?’처럼 두 가지를 제안하게 하세요. 마지막에 칠판에서 단서를 하나 고르고 ‘다음’을 누르세요.",
         endLabel: "학생 입장",
         endNote: "14번에서 QR 코드를 보여 주세요. 학생이 모둠과 별명을 입력하면 참여 인원을 확인하세요."
       }
@@ -46,7 +48,7 @@
     let elapsed = 0;
     const pages = parts.map((part, index) => {
       const start = elapsed;
-      const cards = entries.slice(index * 6, index * 6 + 6).map(([id, step]) => {
+      const cards = entries.filter(([id]) => index === 0 ? Number(id) < 9 : Number(id) >= 9).map(([id, step]) => {
         const from = elapsed;
         elapsed += step.seconds;
         const duration = (step.seconds >= 60 ? Math.floor(step.seconds / 60) + "분 " : "") +
@@ -70,7 +72,10 @@
             <span class="page-count">${index + 1} / 2</span>
           </div>
           <div class="line"><h2>${part.title}</h2><b>${clock(start)}–${clock(elapsed)}</b></div>
-          <div class="brief"><strong>${part.label}</strong><p>${part.note}</p></div>
+          <div class="brief"><strong>${part.label}</strong><div>
+            <p>${part.note}</p>
+            ${part.rescue ? `<p style="margin-top:.4em"><strong>교실이 조용하면</strong> ${part.rescue}</p><p style="margin-top:.4em">${part.bridge}</p>` : ""}
+          </div></div>
         </header>
         <div class="cards">${cards}</div>
         <footer>

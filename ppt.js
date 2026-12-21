@@ -169,7 +169,7 @@
   byId("backTeacher").hidden = embedded;
   byId("backTeacher").onclick = () => location.assign("teacher.html");
   stage.addEventListener("click", event => {
-    if (event.target.closest("a,button,iframe,.video,.join-layout,.draft,.pair,textarea,input,label") || document.activeElement === byId("sentence")) return;
+    if (event.target.closest("a,button,iframe,.video,.join-layout,.draft,.partner,.word-lines,.composed,textarea,input,label") || document.activeElement === byId("sentence")) return;
     next();
   });
   stage.querySelectorAll("[data-tab]").forEach(button => {
@@ -235,22 +235,41 @@
   };
   byId("closeCue").onclick = () => cueSheet.close();
 
-  // The two-minute partner exercise is separate from the main game timer.
+  // Keep the speaking task on the board until the teacher advances.
   const pairDuration = LESSON_PLAN[9].seconds;
-  const turnLabels = ["장소 떠올리기", "첫 번째 설명", "역할 바꾸기", "단서 나누기", "짝 활동 끝"];
-  let pairLeft = pairDuration, deadline = 0, interval;
+  const turns = [
+    ["장소 떠올리기", "한 곳을 골라 짝에게는 비밀로 해요.", "정했다면 가슴 앞에 엄지를 세워요.", "“갓 지은 밥 냄새가 나요.” 어디일까요? 손가락으로 번호를 보여 주세요."],
+    ["첫 번째 설명", "먼저 말할 친구가 설명해요.", "“여기서는 ______ 냄새가 나요.” 짝은 장소를 맞히고 이유를 말해요.", "비 온 뒤에 달리면 신발에 무엇이 묻을까요? 그 냄새를 말해 보세요."],
+    ["역할 바꾸기", "이번엔 듣던 친구가 설명해요.", "짝은 장소를 맞히고, 어떤 말이 도움이 됐는지 알려 주세요.", "새 책을 펼쳤을 때 종이와 잉크 중 어느 쪽 냄새가 더 진한가요?"],
+    ["단서 나누기", "짝이 한 말을 하나씩 떠올려요.", "“네가 말한 ______ 덕분에 알았어.” 말하기 어렵다면 아래 단서를 짚어 보세요."],
+    ["짝 활동 끝", "어떤 단서로 장소를 알아냈나요?", "한 가지를 골라 다음 장에서 향을 더 자세히 설명해 봐요."]
+  ];
+  let pairLeft = pairDuration, deadline = 0, interval, lastPhase = -1, help = null;
   function pairPaint() {
     if (deadline) {
       pairLeft = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
       if (!pairLeft) { clearInterval(interval); deadline = 0; }
     }
     const spent = pairDuration - pairLeft;
-    const phase = spent < 20 ? 0 : spent < 60 ? 1 : spent < 100 ? 2 : spent < 120 ? 3 : 4;
-    const label = !deadline && !spent ? "짝 활동" : turnLabels[phase];
+    const phase = spent < 20 ? 0 : spent < 60 ? 1 : spent < 100 ? 2 : pairLeft ? 3 : 4;
+    const [title, task, prompt, hint] = turns[phase];
+    if (lastPhase !== phase) {
+      lastPhase = phase;
+      help = null;
+      byId("pairTitle").textContent = task;
+      byId("pairPrompt").textContent = prompt;
+      byId("pairHelp").hidden = !hint;
+      byId("pairExample").textContent = hint || "";
+      if (phase >= 3) showClues(true);
+    }
+    const label = !deadline && !spent ? "짝 활동" : title;
     if (byId("phase").textContent !== label) byId("phase").textContent = label;
+    const reveal = !!hint && (help ?? (phase === 0 && spent >= 10));
+    byId("pairHelp").setAttribute("aria-expanded", String(reveal));
+    byId("pairHelp").textContent = reveal ? "힌트 접기" : "힌트 보기";
+    byId("pairExample").hidden = !reveal;
     byId("remaining").textContent = stamp(pairLeft);
     byId("startPair").textContent = deadline ? "멈춤" : !pairLeft ? "다시 시작" : spent ? "계속" : "시작";
-    Array.from(byId("turns").children).forEach((el,i) => el.classList.toggle("current", i === phase && !!(deadline || spent)));
   }
   function pausePair() {
     if (deadline) pairPaint();
@@ -258,13 +277,62 @@
     deadline = 0;
     pairPaint();
   }
+  function showClues(value) {
+    byId("pairOrder").hidden = value;
+    byId("collect").hidden = !value;
+  }
+  byId("openClues").onclick = () => showClues(true);
+  byId("pairHelp").onclick = () => { help = byId("pairExample").hidden; pairPaint(); };
   byId("startPair").onclick = () => {
     if (deadline) return pausePair();
-    deadline = Date.now() + (pairLeft || pairDuration) * 1000;
+    if (!pairLeft) resetPair();
+    deadline = Date.now() + pairLeft * 1000;
     pairPaint();
     interval = setInterval(pairPaint, 250);
   };
-  byId("resetPair").onclick = () => { pausePair(); pairLeft = pairDuration; pairPaint(); };
+  function resetPair() {
+    pausePair();
+    lastPhase = -1;
+    showClues(false);
+    pairLeft = pairDuration;
+    pairPaint();
+    resetWords();
+  }
+  byId("resetPair").onclick = resetPair;
+  pairPaint();
+
+  // Reuse the class's example, then let students change one clue at a time.
+  const wordRows = ["like","feel","strength"].map(byId);
+  const blanks = ["(닮은 것)", "(느낌)", "(세기)"];
+  const pieces = byId("modelLine").querySelectorAll("em");
+  let classExample = "";
+  function buildLine() {
+    const values = wordRows.map(group => group.querySelector('[aria-pressed="true"]')?.textContent);
+    pieces.forEach((el, i) => {
+      el.textContent = values[i] || blanks[i];
+      el.classList.toggle("empty", !values[i]);
+    });
+    classExample = values.every(Boolean) ? byId("modelLine").textContent : "";
+    byId("sample").textContent = classExample ? "우리 반 예문 넣기" : "예문 넣기";
+  }
+  function resetWords() {
+    [byId("collect"), ...wordRows].forEach(row => pick(row, null));
+    buildLine();
+  }
+  function selectClue(index) {
+    for (const row of [byId("collect"), wordRows[0]]) pick(row, row.querySelectorAll("button")[index]);
+    buildLine();
+  }
+  byId("collect").querySelectorAll("button").forEach((b,i) => b.onclick = () => selectClue(i));
+  wordRows.forEach((group, row) => group.querySelectorAll("button").forEach((button,i) => {
+    button.onclick = () => {
+      if (!row) return selectClue(i);
+      pick(group, button);
+      buildLine();
+    };
+  }));
+  byId("resetWords").onclick = resetWords;
+  resetWords();
 
   const sentence = byId("sentence");
   function showLength() {
@@ -274,7 +342,7 @@
     byId("clearText").disabled = sentence.value.length === 0;
   }
   byId("sample").onclick = () => {
-    sentence.value = "갓 구운 쿠키처럼 고소한 냄새가 은은하게 나요.";
+    sentence.value = classExample || "갓 구운 쿠키처럼 달콤한 냄새가 은은하게 나요.";
     showLength();
   };
   byId("clearText").onclick = () => { sentence.value = ""; showLength(); sentence.focus(); };

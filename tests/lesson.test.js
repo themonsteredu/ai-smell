@@ -19,6 +19,8 @@ test("all required slides before student entry have a teacher script totalling t
   }
   assert.equal(Object.values(plan).reduce((total, s) => total + s.seconds, 0), 600);
   assert.equal(plan[9].seconds, 120);
+  assert.equal(plan[10].seconds + plan[11].seconds, 120);
+  assert.equal(plan[12].seconds + plan[13].seconds, 120);
 });
 
 test("home keeps the class code entrance and links to the original tarot activity", () => {

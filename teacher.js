@@ -405,11 +405,11 @@ function practice() {
     <div class="work-grid">
       <form class="surface lab" id="trial">
         <label for="ptext">이 향을 어떻게 설명할까요?</label>
-        <p>향료 이름은 빼고, 어떤 것과 닮았는지 적어 보세요.</p>
+        <p>향료 이름은 빼고 닮은 것, 느낌, 세기를 적어 보세요.</p>
         <textarea class="input" id="ptext" maxlength="200" placeholder="우리 반이 떠올린 표현을 적어 보세요." ${practiceBusy?"disabled":""}>${esc(practiceDraft)}</textarea>
         <div class="row wrapx examples"><span>예시 넣기</span>
           <button type="button" data-example="정말 달콤한 냄새가 나요." ${practiceBusy?"disabled":""}>문장 A</button>
-          <button type="button" data-example="갓 구운 쿠키처럼 달고 고소해요." ${practiceBusy?"disabled":""}>문장 B</button>
+          <button type="button" data-example="갓 구운 쿠키처럼 달콤한 냄새가 은은하게 나요." ${practiceBusy?"disabled":""}>문장 B</button>
         </div>
         <p class="msg" role="alert" ${practiceMsg?"":"hidden"}>${esc(practiceMsg)}</p>
         <button class="btn block" id="psend" ${practiceBusy?"disabled":""}>${practiceBusy?"AI가 읽고 있어요…":"AI에게 보내기"}</button>

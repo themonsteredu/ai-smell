@@ -267,7 +267,7 @@ function home() {
         <a href="tarot.html" class="btn">마음의 향기 타로 ${icon("next")}</a></div>` : `
       <section class="tips" aria-label="도전 방법">
         <div>${icon("drop")}<h2>시향지로 맡기</h2><p>병에 코를 대지 않아요. 다른 향을 맡기 전에 코를 잠시 쉬게 해 주세요.</p></div>
-        <div>${icon("pen")}<h2>향 이름은 비밀</h2><p>향료 이름을 쓰지 않고 사탕이나 숲처럼 닮은 것에 빗대어 설명해요.</p></div>
+        <div>${icon("pen")}<h2>향 이름은 비밀</h2><p>향료 이름 대신 닮은 것, 느낌, 세기를 한 문장에 담아 보세요.</p></div>
         <div>${icon("star")}<h2>한 병에 세 번 도전</h2><p>AI가 첫 번째에 맞히면 3점, 두 번째는 2점, 세 번째는 1점이에요.</p></div>
       </section>`}
     <div class="job-link"><a href="job.html">조향사는 어떤 일을 할까요? ${icon("next")}</a></div>`);
@@ -292,7 +292,7 @@ function editor(n) {
       <span>${POINTS.length - a.length}회 남음</span></div>
     <p class="hint">향료 이름은 빼고, 열 글자 이상 써 주세요.</p>
     <div class="writing">
-      <textarea class="input" id="desc" maxlength="200" rows="3" placeholder="무엇과 닮았나요? 어디에서 맡아 봤나요?">${esc(draft[n] ?? a.at(-1)?.description)}</textarea>
+      <textarea class="input" id="desc" maxlength="200" rows="3" placeholder="무엇과 닮았나요? 어떤 느낌인가요? 얼마나 진한가요?">${esc(draft[n] ?? a.at(-1)?.description)}</textarea>
       <span id="cnt"></span>
     </div>
     <div class="helper">
