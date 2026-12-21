@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f8f8f3">
+<title>마음의 향기 타로 · MOAKIT</title>
+<link rel="icon" href="assets/mark.svg">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="tarot.css">
+</head>
+<body>
+<header class="topbar">
+  <a href="index.html" class="brand" aria-label="모아킷 수업 홈"><img src="assets/mark.svg" alt="">MOAKIT</a>
+  <h1>마음의 향기 타로</h1>
+  <button type="button" class="menuBtn" onclick="menu()">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>메뉴
+  </button>
+</header>
+<main>
+  <ol id="progress" aria-label="활동 순서"></ol>
+  <section class="content" id="screen" aria-labelledby="prompt"></section>
+</main>
+<script>
+const IMG   = {
+"바보": "cards/01.jpg",
+"마법사": "cards/02.jpg",
+"여사제": "cards/03.jpg",
+"여제": "cards/04.jpg",
+"황제": "cards/05.jpg",
+"연인": "cards/06.jpg",
+"전차": "cards/07.jpg",
+"힘": "cards/08.jpg",
+"은둔자": "cards/09.jpg",
+"운명의 수레바퀴": "cards/10.jpg",
+"정의": "cards/11.jpg",
+"매달린 사람": "cards/12.jpg",
+"죽음": "cards/13.jpg",
+"절제": "cards/14.jpg",
+"악마": "cards/15.jpg",
+"탑": "cards/16.jpg",
+"별": "cards/17.jpg",
+"달": "cards/18.jpg",
+"태양": "cards/19.jpg",
+"심판": "cards/20.jpg",
+"세계": "cards/21.jpg",
+"교황": "cards/22.jpg",
+"열쇠": "cards/23.jpg",
+"물고기": "cards/24.jpg",
+"닻": "cards/25.jpg",
+"십자가": "cards/26.jpg",
+"정원": "cards/27.jpg",
+"검 6": "cards/28.jpg",
+"컵 에이스": "cards/29.jpg",
+"컵 2": "cards/30.jpg",
+"컵 3": "cards/31.jpg",
+"컵 4": "cards/32.jpg",
+"컵 5": "cards/33.jpg",
+"컵 6": "cards/34.jpg",
+"컵 7": "cards/35.jpg",
+"컵 8": "cards/36.jpg",
+"컵 9": "cards/37.jpg",
+"컵 10": "cards/38.jpg",
+"컵 페이지": "cards/39.jpg",
+"컵 기사": "cards/40.jpg",
+"컵 퀸": "cards/41.jpg",
+"컵 킹": "cards/42.jpg"
+};
+const progressEl=document.getElementById("progress");
+const screenEl=document.getElementById("screen");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const freshState=()=>({step:0,color:null,topic:null,note:"",draw:[],reading:"",scents:[],choice:null});
+let state=freshState(), deck=null, picking=false;
+const FAN_N=36;
+const topics=[["나 자신","요즘 나는 어떤 사람일까?"],["친구 관계","친구에게 어떤 말을 건넬까?"],["가족","가족에게 전하고 싶은 마음은?"],["공부와 도전","어려운 일에 도전하려면?"],["새로운 시작","처음이라 두근거리는 일은?"],["지금의 기분","오늘 어떤 감정을 느꼈을까?"]];
+const colors=[["빨강","#b0392c"],["주황","#c8762c"],["노랑","#cfa42c"],["초록","#4f7a46"],["파랑","#2f5f86"],["남색","#2a3a6b"],["보라","#6b4a80"],["분홍","#c07a8e"],["회색","#7b7970"]];
+const roles=["현재 상황","보이지 않는 영향","앞으로 취할 태도"];
+
+const cards=[
+{ko:"바보",up:"새로운 시작, 가능성, 가벼운 용기",down:"성급함, 불안정, 준비되지 않은 시작",scent:["레몬","자몽","민트"]},
+{ko:"마법사",up:"집중, 실행력, 가진 능력의 활용",down:"자신감 부족, 산만함, 능력을 믿지 못함",scent:["로즈마리","오렌지","편백"]},
+{ko:"여사제",up:"직관, 내면의 목소리, 조용한 관찰",down:"혼란, 감정 억압, 자기 마음을 피함",scent:["라벤더","로즈","코튼"]},
+{ko:"여제",up:"돌봄, 풍요, 감각적 안정",down:"지침, 과도한 돌봄, 자기 돌봄 부족",scent:["바닐라","로즈","만다린"]},
+{ko:"황제",up:"질서, 책임, 안정적인 기준",down:"통제, 완고함, 부담스러운 규칙",scent:["시더우드","편백","로즈마리"]},
+{ko:"연인",up:"관계, 선택, 가치의 일치",down:"갈등, 거리감, 선택의 혼란",scent:["로즈","오렌지","베르가못"]},
+{ko:"전차",up:"의지, 전진, 감정의 조절",down:"방향 상실, 과도한 밀어붙임, 피로",scent:["민트","로즈마리","자몽"]},
+{ko:"힘",up:"부드러운 용기, 인내, 자기 신뢰",down:"위축, 자신감 저하, 감정에 압도됨",scent:["오렌지","시더우드","바닐라"]},
+{ko:"은둔자",up:"성찰, 혼자만의 시간, 내적 방향",down:"고립, 지나친 생각, 도움을 피함",scent:["편백","라벤더","시더우드"]},
+{ko:"운명의 수레바퀴",up:"변화, 흐름, 새로운 국면",down:"반복, 변화에 대한 저항, 통제 불가",scent:["베르가못","레몬","유칼립투스"]},
+{ko:"정의",up:"균형, 사실 확인, 책임 있는 판단",down:"불공정함, 자기비판, 한쪽으로 치우침",scent:["편백","로즈마리","코튼"]},
+{ko:"매달린 사람",up:"멈춤, 관점 전환, 기다림",down:"정체, 답답함, 놓지 못함",scent:["라벤더","코튼","베르가못"]},
+{ko:"죽음",up:"끝과 전환, 정리, 새로운 단계",down:"변화 거부, 미련, 익숙한 것에 머묾",scent:["유칼립투스","편백","레몬"]},
+{ko:"절제",up:"조화, 회복, 적절한 속도",down:"과함, 감정 기복, 균형 회복 필요",scent:["라벤더","베르가못","코튼"]},
+{ko:"악마",up:"끊기 어려운 습관, 강한 끌림에 묶임",down:"묶임에서 풀려남, 스스로 선택하기 시작함",scent:["유칼립투스","민트","시더우드"]},
+{ko:"탑",up:"갑작스러운 깨달음, 기존 생각의 붕괴",down:"변화를 피함, 긴장 누적, 불안정",scent:["유칼립투스","민트","시더우드"]},
+{ko:"별",up:"희망, 회복, 미래에 대한 신뢰",down:"실망, 기대 저하, 자신감 회복 필요",scent:["만다린","라벤더","베르가못"]},
+{ko:"달",up:"불확실함, 예민함, 숨은 감정",down:"혼란이 걷힘, 두려움 직면, 진실 발견",scent:["라벤더","코튼","로즈"]},
+{ko:"태양",up:"명료함, 기쁨, 활력과 자신감",down:"기쁨이 가려짐, 피로, 기대에 못 미침",scent:["오렌지","레몬","만다린"]},
+{ko:"심판",up:"깨달음, 다시 시작할 결정, 자기 수용",down:"후회, 자기 판단, 결정을 미룸",scent:["로즈마리","편백","베르가못"]},
+{ko:"세계",up:"완성, 통합, 한 단계의 마무리",down:"미완성, 마무리 부족, 다음 단계 지연",scent:["시더우드","오렌지","코튼"]},
+{ko:"교황",up:"배움, 기준과 조언, 믿을 만한 어른",down:"형식에 대한 부담, 나만의 기준을 찾는 중",scent:["시더우드","로즈마리","코튼"]},
+{ko:"열쇠",up:"닫혀 있던 것이 열림, 해답을 찾음, 확신",down:"아직 열리지 않음, 방법을 찾는 중",scent:["로즈마리","레몬","민트"]},
+{ko:"물고기",up:"풍요로운 흐름, 자유롭게 움직이는 마음",down:"흐름이 막힘, 조급함과 불안",scent:["베르가못","만다린","자몽"]},
+{ko:"닻",up:"안정, 흔들리지 않는 자리, 꾸준함",down:"머무름이 길어짐, 벗어나기 어려움",scent:["시더우드","편백","코튼"]},
+{ko:"십자가",up:"짊어진 무게, 지나가야 할 시간, 의미 찾기",down:"짐을 내려놓음, 시련이 끝나감",scent:["라벤더","편백","유칼립투스"]},
+{ko:"정원",up:"사람들과 어울림, 열린 마음, 함께하는 자리",down:"혼자 있고 싶음, 무리 속에서의 외로움",scent:["로즈","오렌지","만다린"]},
+{ko:"검 6",up:"어려움에서 벗어남, 조용한 이동",down:"떠나기 어려움, 같은 자리를 맴돎",scent:["베르가못","편백","코튼"]},
+{ko:"컵 에이스",up:"마음이 열림, 새로운 감정의 시작",down:"감정을 표현하지 못함, 마음이 닫힘",scent:["로즈","만다린","코튼"]},
+{ko:"컵 2",up:"서로를 향한 이해, 마음이 통하는 관계",down:"오해, 관계의 균형이 흔들림",scent:["로즈","베르가못","바닐라"]},
+{ko:"컵 3",up:"함께 나누는 기쁨, 친구들과의 시간",down:"소외감, 어울리기 어려운 마음",scent:["오렌지","만다린","자몽"]},
+{ko:"컵 4",up:"시들함, 눈앞의 것에 마음이 가지 않음",down:"다시 관심이 생김, 내민 손을 받아들임",scent:["민트","베르가못","라벤더"]},
+{ko:"컵 5",up:"아쉬움과 상실, 남아 있는 것을 보지 못함",down:"회복의 시작, 남은 것을 다시 봄",scent:["라벤더","코튼","로즈"]},
+{ko:"컵 6",up:"추억, 익숙한 따뜻함, 순수한 마음",down:"과거에 머묾, 앞으로 나아가기 어려움",scent:["바닐라","코튼","만다린"]},
+{ko:"컵 7",up:"여러 갈래의 상상, 무엇을 고를지 모름",down:"환상이 걷힘, 현실적인 선택",scent:["유칼립투스","라벤더","베르가못"]},
+{ko:"컵 8",up:"떠남, 익숙한 것을 두고 가는 선택",down:"미련, 떠나지 못하는 마음",scent:["편백","라벤더","유칼립투스"]},
+{ko:"컵 9",up:"만족, 바라던 것을 얻은 기쁨",down:"겉으로만 만족함, 채워지지 않는 마음",scent:["오렌지","바닐라","만다린"]},
+{ko:"컵 10",up:"충만함, 안정된 관계, 마음의 평화",down:"기대와 현실의 차이, 겉으로만 괜찮음",scent:["로즈","오렌지","바닐라"]},
+{ko:"컵 페이지",up:"새로운 감정에 대한 호기심, 솔직한 표현",down:"감정을 숨김, 서툰 표현",scent:["만다린","코튼","레몬"]},
+{ko:"컵 기사",up:"마음을 담아 다가감, 진심 어린 제안",down:"말과 행동이 다름, 기분에 휘둘림",scent:["베르가못","로즈","오렌지"]},
+{ko:"컵 퀸",up:"깊은 공감, 마음을 알아주는 사람",down:"감정에 잠김, 나와 남의 경계가 흐려짐",scent:["로즈","라벤더","바닐라"]},
+{ko:"컵 킹",up:"감정을 다스림, 흔들림 속의 침착함",down:"감정을 억누름, 속마음을 감춤",scent:["시더우드","베르가못","코튼"]}
+];
+
+const img=(c,extra="")=>`<img src="${IMG[c.ko]}" alt="${c.ko}" ${extra}>`;
+const arrow=`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M13 5l7 7-7 7"/></svg>`;
+const tick=`<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l4 4 8-9"/></svg>`;
+const head=(title,lead)=>`<h2 id="prompt" tabindex="-1">${title}</h2><p class="lead">${lead}</p>`;
+const back=`<button class="btn" onclick="prev()">이전</button>`;
+const advance=(title,enabled=true)=>`<button id="go" class="btn primary" ${enabled?"":"disabled"} onclick="next()">${title} ${arrow}</button>`;
+function row(label,desc,sel,onclick,color){
+  const orb=color?`<span class="orb" style="background:${color}"></span>`:"";
+  return `<button class="row" aria-pressed="${sel}" onclick="${onclick}">${orb}
+    <span><strong>${label}</strong>${desc?`<span class="desc">${desc}</span>`:""}</span>
+    <span class="check">${tick}</span></button>`;
+}
+const labels=["마음의 색","주제","카드 선택","카드 읽기","향기 추천"];
+function prog(){
+  progressEl.innerHTML=labels.map((text,i)=>`<li class="${i<=state.step?"on":""}" ${i===state.step?'aria-current="step"':""}>
+    <span>${i<state.step?tick:"0"+(i+1)}</span>${text}</li>`).join("");
+}
+function saveNote(){const t=document.getElementById("note");if(t)state.note=t.value.trim()}
+function next(){
+  if(state.step===0&&!state.color || state.step===1&&!state.topic || state.step===2&&state.draw.length!==3)return;
+  if(state.step===2)makeReading();
+  saveNote();state.step++;render();
+}
+function prev(){
+  if(state.step===2){state.draw=[];deck=null;}
+  saveNote();state.step--;render();
+}
+function selectOption(i){
+  screenEl.querySelectorAll(".row").forEach((el,j)=>el.setAttribute("aria-pressed",i===j));
+  document.getElementById("go").disabled=false;
+}
+function setColor(i){state.color=colors[i][0];selectOption(i)}
+function setTopic(i){state.topic=topics[i][0];selectOption(i)}
+function restart(){state=freshState();deck=null;resetChat();render()}
+function redraw(){state.draw=[];deck=null;resetChat();state.choice=null;state.step=2;render()}
+
+/* ══════════════ 향기 목록 ══════════════ */
+/* 카드는 '향기의 결'로 연결됩니다. 원장님이 향기 이름을 바꾸셔도
+   결만 맞춰 두면 카드와 자동으로 이어집니다. */
+const MOODS=[
+  ["bright","밝음 · 활력"],
+  ["fresh","환기 · 시원함"],
+  ["focus","집중 · 방향"],
+  ["ground","안정 · 중심"],
+  ["calm","진정 · 편안"],
+  ["warm","위로 · 포근"],
+  ["balance","균형"]
+];
+const MOOD_DESC={
+  bright:"기분을 밝게 끌어올리는 향기",
+  fresh:"복잡한 생각 사이에 공간을 만드는 향기",
+  focus:"방향과 집중을 다시 세우는 향기",
+  ground:"흔들릴 때 중심을 잡아 주는 향기",
+  calm:"속도를 낮추고 마음을 가라앉히는 향기",
+  warm:"스스로를 다독이는 포근한 향기",
+  balance:"밝음과 차분함 사이의 균형을 잡는 향기"
+};
+/* 카드에 적힌 기본 향기 → 결 */
+const SCENT_MOOD={레몬:"bright",자몽:"bright",오렌지:"bright",만다린:"bright",
+  민트:"fresh",유칼립투스:"fresh",로즈마리:"focus",편백:"ground",시더우드:"ground",
+  라벤더:"calm",코튼:"calm",로즈:"warm",바닐라:"warm",베르가못:"balance"};
+
+const DEFAULT_SCENTS=[
+  {name:"레몬",mood:"bright",desc:"생각을 가볍게 환기하는 밝은 시트러스 이미지"},
+  {name:"자몽",mood:"bright",desc:"막힌 흐름을 전환하는 생기 있는 이미지"},
+  {name:"오렌지",mood:"bright",desc:"따뜻함과 자신감을 연결하는 밝은 이미지"},
+  {name:"만다린",mood:"bright",desc:"부드러운 활력과 회복을 떠올리는 이미지"},
+  {name:"민트",mood:"fresh",desc:"복잡한 생각 사이에 공간을 만드는 시원한 이미지"},
+  {name:"유칼립투스",mood:"fresh",desc:"답답한 흐름을 열어주는 맑은 공기 이미지"},
+  {name:"로즈마리",mood:"focus",desc:"방향과 집중을 다시 세우는 또렷한 허브 이미지"},
+  {name:"편백",mood:"ground",desc:"흔들릴 때 중심을 잡는 숲의 이미지"},
+  {name:"시더우드",mood:"ground",desc:"기준과 안정감을 세우는 단단한 나무 이미지"},
+  {name:"라벤더",mood:"calm",desc:"속도를 낮추고 내면을 바라보는 차분한 이미지"},
+  {name:"코튼",mood:"calm",desc:"안전하고 편안한 공간을 떠올리는 이미지"},
+  {name:"로즈",mood:"warm",desc:"관계와 감정을 부드럽게 표현하는 이미지"},
+  {name:"바닐라",mood:"warm",desc:"스스로를 다독이는 포근한 이미지"},
+  {name:"베르가못",mood:"balance",desc:"밝음과 차분함 사이의 균형 이미지"}
+];
+
+function scentLib(){
+  const c=loadCfg();
+  return (Array.isArray(c.scents)&&c.scents.length)?c.scents:DEFAULT_SCENTS;
+}
+
+/* 뽑힌 세 카드의 결에 맞춰 원장님 향기 중에서 고릅니다 */
+function pickScents(){
+  const lib=scentLib(),moods=[];
+  state.draw.forEach(card=>(card.scent||[]).forEach(sn=>{
+    const m=SCENT_MOOD[sn];
+    if(m&&!moods.includes(m))moods.push(m);
+  }));
+  const out=[];
+  moods.forEach(m=>{
+    if(out.length>=3)return;
+    const cands=lib.filter(s=>s.mood===m&&!out.some(o=>o.name===s.name));
+    if(cands.length)out.push(cands[Math.floor(Math.random()*cands.length)]);
+  });
+  while(out.length<3){
+    const rest=lib.filter(s=>!out.some(o=>o.name===s.name));
+    if(!rest.length)break;
+    out.push(rest[Math.floor(Math.random()*rest.length)]);
+  }
+  return out;
+}
+
+/* ── 향기 목록 편집 화면 ─────────────────── */
+function scentEditor(){
+  const lib=scentLib();
+  sheet(`<h3>향기 목록</h3>
+    <p class="lead">가지고 계신 향기로 바꿔 두시면, 앱은 이 목록 안에서만 추천합니다.</p>
+    <div class="scentedit" id="scentedit">${lib.map(scentRow).join("")}</div>
+    <div class="nav" style="margin-top:16px">
+      <button class="btn" onclick="addScent()">＋ 향기 추가</button>
+    </div>
+    <div class="nav" style="margin-top:10px">
+      <button class="btn" onclick="resetScents()">기본값으로</button>
+      <div class="mid">
+        <button class="btn" onclick="closeSheet()">닫기</button>
+        <button class="btn primary" onclick="saveScents()">저장</button>
+      </div>
+    </div>
+    <div class="notice" style="margin-top:18px">
+      <b>결</b>은 그 향기가 어떤 마음에 어울리는지를 뜻합니다.
+      카드는 이 결을 보고 향기를 고르니, 이름을 바꾸셔도 결만 맞으면 잘 이어집니다.
+      설명을 비워 두면 결에 맞는 문장이 자동으로 들어갑니다.
+    </div>`);
+}
+
+function scentRow(s){
+  return `<div class="srow">
+    <div class="sline">
+      <input class="sname" value="${esc(s.name||"")}" placeholder="향기 이름">
+      <select class="smood">${MOODS.map(m=>`<option value="${m[0]}" ${s.mood===m[0]?"selected":""}>${m[1]}</option>`).join("")}</select>
+      <button class="sdel" onclick="this.closest('.srow').remove()" aria-label="삭제">×</button>
+    </div>
+    <input class="sdesc" value="${esc(s.desc||"")}" placeholder="설명 · 비워 두면 자동으로 채워집니다">
+  </div>`;
+}
+
+function addScent(){
+  const box=document.getElementById("scentedit");
+  box.insertAdjacentHTML("beforeend",scentRow({name:"",mood:"calm",desc:""}));
+  box.lastElementChild.querySelector(".sname").focus();
+}
+
+function saveScents(){
+  const rows=[...document.querySelectorAll("#scentedit .srow")];
+  const list=rows.map(r=>({
+    name:r.querySelector(".sname").value.trim(),
+    mood:r.querySelector(".smood").value,
+    desc:r.querySelector(".sdesc").value.trim()
+  })).filter(s=>s.name);
+  if(!list.length){alert("향기를 하나 이상 남겨 주세요.");return}
+  saveCfg({scents:list});
+  closeSheet();
+}
+
+function resetScents(){
+  saveCfg({scents:null});
+  scentEditor();
+}
+
+/* ══════════════ 설정 · 메뉴 · 도움말 ══════════════ */
+
+/* API 키는 이 기기의 브라우저에만 저장됩니다. 앱 파일에는 들어가지 않습니다. */
+const CFG_KEY="maum_tarot_cfg";
+let memCfg={apiKey:"",model:"claude-haiku-4-5-20251001"};
+
+function loadCfg(){
+  try{const r=localStorage.getItem(CFG_KEY);if(r)memCfg={...memCfg,...JSON.parse(r)}}catch(e){}
+  return memCfg;
+}
+function saveCfg(c){
+  memCfg={...memCfg,...c};
+  try{localStorage.setItem(CFG_KEY,JSON.stringify(memCfg))}catch(e){}
+}
+function maskKey(k){return k?"••••"+esc(k.slice(-4)):""}
+
+function sheet(inner){
+  closeSheet();
+  const d=document.createElement("dialog");
+  d.className="sheet";d.id="sheet";
+  d.addEventListener("close",()=>d.remove());
+  d.onclick=e=>{if(e.target===d)closeSheet()};
+  d.innerHTML=`<div class="sheetbox">
+    <button class="close" aria-label="닫기" onclick="closeSheet()">×</button>${inner}</div>`;
+  document.body.appendChild(d);
+  d.showModal();
+}
+function closeSheet(){const el=document.getElementById("sheet");if(el){el.close();el.remove()}}
+function menu(){
+  sheet(`<h3>활동 메뉴</h3>
+    <div class="menu">
+      <a href="index.html">수업 홈으로 ${arrow}</a>
+      <button onclick="help()">활동 방법 ${arrow}</button>
+      <button onclick="closeSheet();restart()">처음부터 다시 하기 ${arrow}</button>
+      <details><summary>선생님 설정</summary>
+        <button onclick="scentEditor()">향기 목록 편집 ${arrow}</button>
+        <button onclick="settings()">AI 연결 설정 ${arrow}</button>
+      </details>
+    </div>`);
+}
+function help(){
+  sheet(`<h3>이렇게 진행해요</h3>
+    <ol>
+      <li>지금 내 마음을 색 하나로 표현해요.</li>
+      <li>생각해 보고 싶은 주제를 고르세요.</li>
+      <li>카드를 한 장씩, 모두 세 장 뽑아요.</li>
+      <li>카드의 그림과 설명을 내 경험과 연결해 봐요.</li>
+      <li>추천받은 향 중 오늘의 나와 어울리는 향을 골라요.</li>
+    </ol>
+    <div class="nav"><button class="btn primary" onclick="closeSheet()">확인</button></div>`);
+}
+
+function settings(){
+  const c=loadCfg();
+  const has=!!c.apiKey;
+  sheet(`<h3>설정</h3>
+    <p class="lead">서버가 AI에 연결되어 있으면 기기에 키를 넣지 않아도 됩니다.</p>
+
+    <div class="field">
+      <label>ANTHROPIC API 키</label>
+      <input id="apikey" type="password" autocomplete="off" spellcheck="false"
+             placeholder="sk-ant-..." value="${c.apiKey?esc(c.apiKey):""}">
+      <div class="keystate ${has?"ok":""}" id="keystate">
+        ${has?`현재 등록됨 · <b>${maskKey(c.apiKey)}</b>`:"비워 두면 서버에 연결합니다."}
+      </div>
+    </div>
+
+    <div class="field">
+      <label>사용할 모델</label>
+      <div class="pickrow">
+        <button class="${c.model.indexOf("haiku")>=0?"on":""}" onclick="pickModel('claude-haiku-4-5-20251001')">
+          <strong>하이쿠</strong>빠른 답변</button>
+        <button class="${c.model.indexOf("sonnet")>=0?"on":""}" onclick="pickModel('claude-sonnet-4-6')">
+          <strong>소넷</strong>자세한 답변</button>
+      </div>
+    </div>
+
+    <div class="nav" style="margin-top:22px">
+      <button class="btn" onclick="clearKey()">키 삭제</button>
+      <div class="mid">
+        <button class="btn" onclick="testKey()">연결 확인</button>
+        <button class="btn primary" onclick="applyKey()">저장</button>
+      </div>
+    </div>
+
+    <div class="warn">
+      <b>선생님 기기에서만 넣어 주세요.</b> 키는 이 브라우저에만 저장되고 앱 파일에는
+      들어가지 않지만, 이 기기를 쓰는 사람은 꺼내 볼 수 있습니다. 학생 태블릿에는 넣지 마세요.
+      그리고 console.anthropic.com → Billing → Limits 에서 월 한도를 꼭 걸어 두세요.
+    </div>`);
+}
+
+function pickModel(m){
+  const key=document.getElementById("apikey").value;
+  saveCfg({model:m});settings();
+  document.getElementById("apikey").value=key;
+}
+
+function applyKey(){
+  const v=document.getElementById("apikey").value.trim();
+  saveCfg({apiKey:v});
+  const st=document.getElementById("keystate");
+  st.className="keystate "+(v?"ok":"");
+  st.innerHTML=v?`저장했습니다 · <b>${maskKey(v)}</b>`:"키를 비웠습니다. 서버에 연결합니다.";
+}
+
+function clearKey(){
+  saveCfg({apiKey:""});
+  const i=document.getElementById("apikey");if(i)i.value="";
+  const st=document.getElementById("keystate");
+  st.className="keystate";st.textContent="키를 삭제했습니다. 서버에 연결합니다.";
+}
+
+async function testKey(){
+  const v=document.getElementById("apikey").value.trim();
+  const st=document.getElementById("keystate");
+  if(!v){st.className="keystate";st.textContent="키를 먼저 입력해 주세요.";return}
+  st.className="keystate";st.innerHTML='확인하는 중<span class="dots"></span>';
+  const r=await callClaude(v,loadCfg().model,"연결 확인","안녕이라고만 답해 주세요.",[],"");
+  if(r.ok){st.className="keystate ok";st.innerHTML="연결됐습니다 · <b>정상</b>";saveCfg({apiKey:v})}
+  else{st.className="keystate bad";st.innerHTML=`연결 실패 · <b>${esc(r.error||"확인 필요")}</b>`}
+}
+
+/* 다섯 단계 */
+function render(){
+  prog();
+  screenEl.className="content "+["s-color","s-topic","s-draw","s-reading","s-scent"][state.step];
+  [colorScreen,topicScreen,drawScreen,readingScreen,scentScreen][state.step]();
+  window.scrollTo(0,0);
+  document.getElementById("prompt").focus({preventScroll:true});
+}
+function colorScreen(){
+  screenEl.innerHTML=`
+    <div class="card-art" aria-hidden="true">
+      <img src="cards/back.jpg" alt=""><img src="cards/back.jpg" alt=""><img src="cards/18.jpg" alt="">
+    </div>
+    <div class="picker">
+      ${head("오늘 내 마음은 무슨 색일까요?","가장 마음이 가는 색을 하나 골라 보세요.")}
+      <div class="rows">${colors.map(([name,hex],i)=>row(name,"",state.color===name,`setColor(${i})`,hex)).join("")}</div>
+      <div class="nav"><a href="index.html" class="home">수업 홈</a>${advance("주제 고르기",state.color)}</div>
+    </div>`;
+}
+function topicScreen(){
+  screenEl.innerHTML=head("어떤 이야기를 꺼내 볼까요?","오늘 생각해 보고 싶은 주제를 하나 골라 보세요.")
+   +`<div class="rows">${topics.map(([topic,question],i)=>row(topic,question,state.topic===topic,`setTopic(${i})`)).join("")}</div>
+     <label for="note">나의 질문 <span>선택 사항</span></label>
+     <textarea id="note" rows="2" maxlength="180" placeholder="이름이나 학교는 빼고 한 문장으로 적어 보세요.">${esc(state.note)}</textarea>
+     <div class="nav">${back}${advance("카드 펼치기",state.topic)}</div>`;
+}
+
+/* 36장 모두가 손가락으로 누를 수 있는 크기로 보이도록 여러 줄에 펼칩니다. */
+function makeDeck(){
+  const pool=[...cards];
+  for(let i=pool.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [pool[i],pool[j]]=[pool[j],pool[i]];
+  }
+  return pool.slice(0,FAN_N);
+}
+function drawScreen(){
+  deck=makeDeck();
+  screenEl.innerHTML=`<div class="draw-head">${head("마음이 가는 세 장을 뽑아 보세요","카드를 한 장씩 누르면 그림이 나타나요.")}
+    <span id="counter" role="status"></span></div>
+    <div class="tarot-room">
+      <div id="fan"></div>
+      <div id="slots"></div>
+    </div>
+    <div class="nav">${back}<div class="mid">
+      <button class="btn" id="reshuffle" onclick="reshuffle()">다시 섞기</button>
+      ${advance("카드 읽기",false)}</div></div>`;
+  buildFan();renderSlots();
+}
+function buildFan(){
+  picking=false;
+  document.getElementById("fan").innerHTML=deck.map((c,i)=>
+    `<button class="card" aria-label="${i+1}번째 카드" onclick="pick(${i})" style="--i:${i}"></button>`
+  ).join("");
+}
+function reshuffle(){
+  if(picking)return;
+  state.draw=[];deck=makeDeck();
+  buildFan();renderSlots();
+}
+function renderSlots(){
+  const count=state.draw.length;
+  const counter=document.getElementById("counter");
+  counter.textContent=`${count} / 3장 선택`;
+  document.getElementById("go").disabled=count!==3;
+  document.getElementById("reshuffle").disabled=picking;
+  document.querySelectorAll(".card").forEach(el=>el.disabled=count===3||el.classList.contains("hide"));
+  document.getElementById("slots").innerHTML=roles.map((r,i)=>{
+    const d=state.draw[i];
+    return `<div class="slot ${d?"filled":""}">
+      ${d?img(d,d.rev?'class="rev"':""):`<span class="empty">${i+1}</span>`}
+      <div><span class="lbl">${r}</span>${d?`<strong>${d.ko}</strong><small>${d.rev?"역방향":"정방향"}</small>`:`<strong>${i+1}번째 카드</strong>`}</div></div>`;
+  }).join("");
+}
+function pick(i){
+  const fan=document.getElementById("fan"),el=fan.children[i];
+  if(picking||state.draw.length>=3||el.disabled)return;
+  picking=true;
+  el.classList.add("hide");
+  state.draw.push({...deck[i],rev:Math.random()<.28});
+  renderSlots();
+  setTimeout(()=>{
+    if(!fan.isConnected)return;
+    picking=false;
+    document.getElementById("reshuffle").disabled=false;
+    if(state.draw.length===3)document.getElementById("go").focus({preventScroll:true});
+  },220);
+}
+
+/* ── STEP 04 / 05 ──────────────────────── */
+function meaning(c){return c.rev?c.down:c.up}
+
+/* 처음에 고른 감정 색의 의미 — 리딩에 이어지도록 사용 */
+const COLOR_MEANING={
+  "빨강":"강한 불빛처럼 열정이 떠오르는 색이에요. 지금 가장 해 보고 싶은 일은 뭔가요?",
+  "주황":"노을처럼 따뜻한 색이에요. 오늘 누구에게 먼저 인사하고 싶나요?",
+  "노랑":"햇살처럼 밝은 색이에요. 오늘 나를 웃게 한 일이 있었나요?",
+  "초록":"숲처럼 편안한 색이에요. 쉬는 시간에 어디에 가고 싶나요?",
+  "파랑":"잔잔한 바다가 떠오르는 색이에요. 내 마음이 가장 차분해지는 순간은 언제인가요?",
+  "남색":"깊은 밤하늘이 떠오르는 색이에요. 혼자 있을 때 어떤 생각을 하나요?",
+  "보라":"신비로운 꽃이 떠오르는 색이에요. 요즘 어떤 상상을 하나요?",
+  "분홍":"다정한 마음과 닮은 색이에요. 고마운 사람에게 무슨 말을 건네고 싶나요?",
+  "회색":"구름처럼 조용한 색이에요. 나에게 잠깐의 여유를 준다면 무엇을 하고 싶나요?"
+};
+
+function makeReading(){
+  const [a,b,c]=state.draw;
+  state.reading=`<p><b>마음의 색 · ${state.color}</b> ${COLOR_MEANING[state.color]}</p>
+    <p><b>세 카드의 흐름</b> ${combine(a,b,c)}</p>`;
+  state.scents=pickScents();
+}
+
+function combine(a,b,c){
+  const neg=[a,b,c].filter(x=>x.rev).length;
+  if(neg>=2)return "거꾸로 놓인 카드가 두 장 이상이에요. 익숙한 상황을 다른 사람의 눈으로 보면 어떻게 달라질까요?";
+  if(["태양","별","세계","컵 10","컵 9"].includes(c.ko))return "마지막 카드는 기쁨과 희망을 떠올리게 해요. 오늘 그 느낌을 다시 만나려면 무엇을 할 수 있을까요?";
+  if(a.rev)return "첫 카드가 거꾸로 놓였어요. 어려웠던 순간을 떠올리고 다음 두 카드에서 힘이 되는 말을 골라 보세요.";
+  if(b.rev)return "가운데 카드가 거꾸로 놓였어요. 그 그림에서 처음에 보이지 않던 것을 찾아보세요.";
+  return "세 장의 카드에서 마음에 드는 낱말을 하나씩 골라 오늘의 기분을 한 문장으로 표현해 보세요.";
+}
+
+function readingScreen(){
+  screenEl.innerHTML=head("세 장의 카드가 들려주는 이야기",`‘${state.topic}’에 관해 지금 나에게 와닿는 낱말을 찾아보세요.`)
+  +`<div class="results">${state.draw.map((d,i)=>`<article class="result">${img(d,d.rev?'class="rev"':"")}
+      <div><span class="lbl">${roles[i]}</span><h3>${d.ko} <small>${d.rev?"역방향":"정방향"}</small></h3><p>${meaning(d)}</p></div></article>`).join("")}</div>
+    <div class="reading">${state.note?`<p><b>나의 질문</b> ${esc(state.note)}</p>`:""}${state.reading}</div>
+    <p class="notice">카드 그림을 보며 내 경험을 떠올리는 활동이에요. 미래를 예측하거나 마음을 진단하지 않아요.</p>
+    <div class="nav"><button class="btn" onclick="redraw()">다시 뽑기</button>${advance("향기 추천 보기")}</div>`
+  +askBlock();
+  initChat();
+}
+function scentScreen(){
+  screenEl.innerHTML=head("나에게 어울리는 향을 찾아볼까요?","추천받은 향 중 마음에 드는 향을 하나 눌러 보세요.")
+   +`<div class="scent-grid">${state.scents.map((x,i)=>`<button class="scent" aria-pressed="${state.choice===i}" onclick="chooseScent(${i})">
+     <span class="check">${tick}</span>
+     <span class="bottle"><img src="assets/bottle.webp" alt=""><span style="background:${moodColor[x.mood]||"#15584d"}"></span></span>
+     <span class="caption"><strong>${esc(x.name)}</strong><span>${esc(x.desc||MOOD_DESC[x.mood]||"카드와 어울리는 향")}</span></span>
+    </button>`).join("")}</div>
+    <p id="reflection" role="status">내가 고른 색과 향은 어떤 점이 닮았나요?</p>
+    <div class="nav">${back}<div class="mid">
+      <button class="btn" onclick="restart()">처음부터</button>
+      <a class="btn primary" href="index.html">수업 홈 ${arrow}</a></div></div>`;
+  if(state.choice!==null)chooseScent(state.choice);
+}
+const moodColor={bright:"#db9226",fresh:"#459581",focus:"#5a7950",ground:"#885e3e",calm:"#8775b0",warm:"#c2716b",balance:"#b4af57"};
+function chooseScent(i){
+  state.choice=i;
+  document.querySelectorAll(".scent").forEach((el,j)=>el.setAttribute("aria-pressed",i===j));
+  document.getElementById("reflection").textContent=`오늘의 색은 ${state.color}, 고른 향은 ${state.scents[i].name}. 둘은 어떤 점이 닮았나요?`;
+}
+
+/* ══════════════ 추가 질문 ══════════════ */
+let askCount=0;
+let chatHistory=[],chatLog=[],asking=false;
+function resetChat(){askCount=0;chatHistory=[];chatLog=[];asking=false}
+const ASK_LIMIT=3;
+
+const SYSTEM=`당신은 초등학교 3학년~중학교 3학년 학생을 대상으로 하는 학교 수업용 타로 활동의 안내자입니다.
+
+반드시 지킬 것:
+- 학생이 뽑은 세 장의 카드와 선택한 주제 안에서만 이야기합니다.
+- 미래를 예언하지 않습니다. 심리 진단이나 의학적 조언을 하지 않습니다.
+- 3~4문장, 초등학생도 이해할 수 있는 쉬운 한국어로 답합니다.
+- 단정하지 말고 "~일 수 있어요", "~해 보면 어떨까요" 처럼 부드럽게 말합니다.
+- 학생의 이름, 학교, 사는 곳, 연락처 같은 개인정보를 묻지 않습니다.
+- 타로와 상관없는 요청에는 "오늘은 카드 이야기만 나눠요"라고 짧게 답합니다.
+- 학생이 많이 힘들어 보이거나 스스로를 해치는 이야기를 꺼내면, 카드 해석을 이어가지 말고
+  담임 선생님이나 믿을 수 있는 어른에게 꼭 이야기해 보자고 따뜻하게 권합니다.`;
+
+function buildPrompt(topic,cards,reading,question){
+  const list=cards.map((c,i)=>`${i+1}. ${c.role} — ${c.ko} ${c.rev?"역방향":"정방향"} (${c.meaning})`).join("\n");
+  return `[학생이 고른 주제] ${topic||"알 수 없음"}
+
+[학생이 뽑은 세 장의 카드]
+${list}
+
+[오늘의 리딩 요약]
+${(reading||"").slice(0,1200)}
+
+[학생의 추가 질문]
+${question}
+
+위 카드와 리딩을 근거로, 학생에게 3~4문장으로 답해 주세요.`;
+}
+
+/* 앱에 저장된 키로 직접 호출 */
+async function callClaude(key,model,topic,question,cards,reading){
+  try{
+    const r=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{
+        "content-type":"application/json",
+        "x-api-key":key,
+        "anthropic-version":"2023-06-01",
+        "anthropic-dangerous-direct-browser-access":"true"
+      },
+      body:JSON.stringify({
+        model:model||"claude-haiku-4-5-20251001",
+        max_tokens:400,
+        system:SYSTEM,
+        messages:chatHistory.length
+          ?[...chatHistory,{role:"user",content:question}]
+          :[{role:"user",content:buildPrompt(topic,cards||[],reading||"",question)}]
+      })
+    });
+    if(!r.ok){
+      let msg="오류 "+r.status;
+      if(r.status===401)msg="키가 올바르지 않습니다";
+      if(r.status===429)msg="요청이 너무 잦습니다";
+      if(r.status===400)msg="요청 형식 오류";
+      return {ok:false,error:msg};
+    }
+    const d=await r.json();
+    const t=(d.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("\n").trim();
+    return t?{ok:true,text:t}:{ok:false,error:"빈 응답"};
+  }catch(e){return {ok:false,error:"연결할 수 없습니다"}}
+}
+
+function askBlock(){
+  return `<details class="chat" ${chatLog.length?"open":""}><summary>카드에 대해 더 물어보기 <span>선택 사항</span></summary>
+    <div id="chatlog" role="log"></div>
+    <div class="chatbar">
+      <textarea id="q" rows="1" maxlength="300" aria-label="카드에 관한 질문" placeholder="이름이나 학교는 빼고 적어 주세요."></textarea>
+      <button class="btn primary" id="askbtn" onclick="ask()">보내기</button>
+    </div>
+    <div id="chathint"></div></details>`;
+}
+function initChat(){
+  const t=document.getElementById("q");
+  t.addEventListener("keydown",e=>{
+    if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask()}
+  });
+  showChat();
+}
+function showChat(){
+  const log=document.getElementById("chatlog");
+  if(!log)return;
+  log.innerHTML=chatLog.map(([speaker,text])=>`<p><b>${speaker}</b> ${esc(text)}</p>`).join("");
+  if(asking)log.insertAdjacentHTML("beforeend","<p>답을 기다리는 중…</p>");
+  const end=askCount>=ASK_LIMIT;
+  document.getElementById("askbtn").disabled=end||asking;
+  document.getElementById("q").disabled=end||asking;
+  document.getElementById("chathint").textContent=end?"오늘 질문을 다 썼어요.":`남은 질문 ${ASK_LIMIT-askCount}개`;
+}
+async function ask(){
+  const t=document.getElementById("q");
+  const q=t.value.trim();
+  if(!q||asking||askCount>=ASK_LIMIT)return;
+  const turn=chatLog;
+  t.value="";asking=true;askCount++;
+  chatLog.push(["나",q]);showChat();
+  const cards=state.draw.map((d,i)=>({role:roles[i],ko:d.ko,rev:d.rev,meaning:meaning(d)}));
+  const reading=state.reading.replace(/<[^>]+>/g," ");
+  const cfg=loadCfg();
+  let answer=null;
+  if(cfg.apiKey){
+    const r=await callClaude(cfg.apiKey,cfg.model,state.topic,q,cards,reading);
+    if(turn!==chatLog)return;
+    if(r.ok)answer=r.text;
+  }
+  if(!answer){
+    try{
+      const r=await fetch("/api/ask",{method:"POST",headers:{"content-type":"application/json"},
+        body:JSON.stringify({topic:state.topic,cards,reading,question:q,history:chatHistory})});
+      const d=await r.json();
+      answer=d.answer;
+    }catch(e){}
+  }
+  if(turn!==chatLog)return;
+  const source=answer?"AI":"미리 준비한 답변";
+  if(!answer)answer=localAnswer();
+  chatHistory.push({role:"user",content:chatHistory.length?q:buildPrompt(state.topic,cards,reading,q)});
+  chatHistory.push({role:"assistant",content:answer});
+  chatLog.push([source,answer]);asking=false;showChat();
+}
+
+/* API 키가 없거나 연결이 끊겼을 때 쓰는 예비 답변 */
+function localAnswer(){
+  const [a,b,c]=state.draw;
+  const neg=[a,b,c].filter(x=>x.rev).length;
+  const open=neg>=2
+    ? `지금은 마음이 조금 엉켜 있는 때예요. ${a.ko} 카드가 앞에 나온 걸 보면, 답을 서둘러 찾기보다 먼저 무엇이 나를 멈추게 하는지 살펴보는 게 좋겠어요.`
+    : `${a.ko} 카드가 지금의 상황을 보여주고 있어요. ${meaning(a)} — 이 부분이 요즘 마음에 가장 크게 자리 잡고 있는 것 같아요.`;
+  const mid=`그런데 눈에 잘 안 보이는 자리에 ${b.ko}가 놓였어요. ${meaning(b)}. 겉으로 드러난 것보다 이쪽이 더 크게 작용하고 있을 수 있어요.`;
+  const end=`마지막 ${c.ko}는 앞으로의 태도를 알려줘요. ${meaning(c)}. 정답을 정하기보다, 오늘 할 수 있는 작은 것 하나를 골라 보면 어떨까요?`;
+  return `${open} ${mid} ${end}`;
+}
+
+render();
+</script>
+</body>
+</html>

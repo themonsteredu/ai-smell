@@ -175,8 +175,8 @@ function scoreOf(attempts) {
 
 function buildBoard(all) {
   const { room, players, attempts } = all;
-  const byPlayer = {};
-  players.forEach((p) => { byPlayer[p.nickname] = { nickname: p.nickname, team: p.team, score: 0, tries: 0, solved: 0 }; });
+  const byPlayer = Object.create(null);
+  players.forEach((p) => { byPlayer[p.nickname] = { nickname: p.nickname, team: p.team, score: 0, tries: 0, solved: 0, completed: 0 }; });
   const groups = {};
   attempts.forEach((a) => {
     const k = a.nickname + "|" + a.scent_no;
@@ -184,9 +184,13 @@ function buildBoard(all) {
     if (byPlayer[a.nickname]) byPlayer[a.nickname].tries++;
   });
   Object.keys(groups).forEach((k) => {
-    const nick = k.split("|")[0];
+    const nick = groups[k][0].nickname;
     const s = scoreOf(groups[k]);
-    if (byPlayer[nick]) { byPlayer[nick].score += s; if (s) byPlayer[nick].solved++; }
+    const student = byPlayer[nick];
+    if (!student) return;
+    student.score += s;
+    if (s) student.solved++;
+    if (s || groups[k].length >= MAX_TRY) student.completed++;
   });
   const list = Object.values(byPlayer);
   const top = list.filter((p) => p.score > 0)
@@ -222,7 +226,7 @@ function buildBoard(all) {
     teams: room.teams,
     playerCount: players.length,
     attemptCount: attempts.length,
-    top, teamScores: teams, scents,
+    top, teamScores: teams, scents, participants: list,
   };
 }
 
@@ -247,6 +251,13 @@ const COACH_SYSTEM = `너는 조향사 진로 수업을 돕는 보조 강사다.
 다음에는 이렇게
 (한 문장)`;
 
+// Only return the names while the teacher is sharing the answers.
+function revealState(room) {
+  return room.revealed === true
+    ? { revealed: true, answers: room.scents }
+    : { revealed: false };
+}
+
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).json({ error: "POST 요청만 받습니다." });
   const body = req.body || {};
@@ -255,8 +266,10 @@ module.exports = async (req, res) => {
 
   try {
     // ───────── 교사용 ─────────
-    if (["create", "board", "reveal", "coach", "practice"].includes(action)) {
+    if (["auth", "create", "board", "reveal", "coach", "practice"].includes(action)) {
       if (String(body.pass || "") !== TEACHER_PASS) return res.status(200).json({ error: "BAD_PASS" });
+
+      if (action === "auth") return res.status(200).json({ ok: true });
 
       if (action === "create") {
         const cands = DEFAULT_CANDIDATES;
@@ -265,8 +278,9 @@ module.exports = async (req, res) => {
           return res.status(200).json({ error: "BAD_SCENTS" });
         }
         const teams = (Array.isArray(body.teams) ? body.teams : []).map((t) => clean(t, 12)).filter(Boolean).slice(0, 8);
-        if (teams.length < 1) return res.status(200).json({ error: "BAD_TEAMS" });
+        if (teams.length < 1 || teams.length !== body.teams.length || new Set(teams).size !== teams.length) return res.status(200).json({ error: "BAD_TEAMS" });
         const out = await db("create_room", { scents, candidates: cands, teams });
+        if (out.error || !out.code) throw new Error("CREATE_FAILED");
         return res.status(200).json({ code: out.code });
       }
 
@@ -292,7 +306,7 @@ module.exports = async (req, res) => {
       if (all.error) return res.status(200).json({ error: "NO_ROOM" });
       const board = buildBoard(all);
       board.aiReady = !!process.env.ANTHROPIC_API_KEY;
-      if (action === "board") {
+      if (action === "board" && !body.light) {
         // 설정 화면의 비용 확인용: 이번 수업, 이번 달, 전체 누적
         const cost = (x) => Object.assign({}, x, {
           usd: (x.in_tokens * PRICE_IN_USD + x.out_tokens * PRICE_OUT_USD) / 1e6,
@@ -325,10 +339,11 @@ module.exports = async (req, res) => {
     }
 
     // ───────── 학생용 ─────────
-    if (action === "info") {
+    if (action === "info" || action === "status") {
       const out = await db("room", { code });
       if (out.error) return res.status(200).json({ error: "NO_ROOM" });
-      return res.status(200).json({ code: out.room.code, teams: out.room.teams, count: 5 });
+      if (action === "status") return res.status(200).json(revealState(out.room));
+      return res.status(200).json({ code: out.room.code, teams: out.room.teams, count: 5, revealed: !!out.room.revealed });
     }
 
     const nickname = clean(body.nickname, 10);
@@ -358,7 +373,7 @@ module.exports = async (req, res) => {
           ai_ask: a.correct ? "" : hideName(r.ask, name),
         });
       });
-      return res.status(200).json({ team: out.team, attempts: mine, points: POINTS, maxTry: MAX_TRY });
+      return res.status(200).json({ team: out.team, attempts: mine, points: POINTS, maxTry: MAX_TRY, ...revealState(info.room) });
     }
 
     if (action === "guess") {
@@ -371,6 +386,7 @@ module.exports = async (req, res) => {
       if (info.error) return res.status(200).json({ error: "NO_ROOM" });
       if (st.error) return res.status(200).json({ error: "NO_PLAYER" });
 
+      if (info.room.revealed) return res.status(200).json({ error: "REVEALED" });
       const cands = info.room.candidates;
       const bad = bannedWord(text, cands);
       if (bad) return res.status(200).json({ error: "BANNED", word: bad });
@@ -385,6 +401,7 @@ module.exports = async (req, res) => {
       if (!ai.text) return res.status(200).json({ error: ai.reason });
 
       const g = parseGuess(ai.text, pool);
+      if (!pool.includes(g.guess)) return res.status(200).json({ error: "EMPTY" });
       const answer = info.room.scents[no - 1];
       const correct = g.guess === answer;
       const saved = await db("attempt", {
