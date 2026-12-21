@@ -149,10 +149,15 @@ function render() {
       <button class="tab" data-tab="notes">설명 모음</button>
       <button class="tab" data-tab="rank">점수판</button>
       <button class="tab" data-tab="slides">수업 슬라이드</button>
+      <button class="tab" data-tab="settings">설정</button>
     </div>
     <div id="pane" style="margin-top:18px"></div>`;
   try { new QRCode(document.getElementById("qr"), { text: url, width: 104, height: 104 }); } catch (e) {}
-  document.querySelectorAll(".tab").forEach((b) => b.onclick = () => { tab = b.dataset.tab; paint(true); });
+  document.querySelectorAll(".tab").forEach((b) => b.onclick = async () => {
+    tab = b.dataset.tab;
+    if (tab === "settings") await pull();   // 설정을 열 때 최신 사용량을 가져옵니다.
+    paint(true);
+  });
   document.getElementById("nw").onclick = () => setup();
   document.getElementById("rv").onclick = async () => {
     const next = !board.revealed;
@@ -180,10 +185,11 @@ function paint(force) {
   document.getElementById("rv").textContent = board.revealed ? "정답 가리기" : "정답 공개";
   document.getElementById("aiwarn").innerHTML = board.aiReady ? "" :
     `<div class="msg" style="margin-top:14px">${ERR.NO_KEY}</div>`;
-  if (tab === "slides" && !force) return;   // 슬라이드는 자동 새로고침으로 다시 그리지 않습니다.
+  if ((tab === "slides" || tab === "settings") && !force) return;   // 슬라이드와 설정은 자동 새로고침으로 다시 그리지 않습니다.
   const pane = document.getElementById("pane");
   if (tab === "notes") pane.innerHTML = notes();
   else if (tab === "rank") pane.innerHTML = rank();
+  else if (tab === "settings") pane.innerHTML = settings();
   else pane.innerHTML = slides();
   bind();
 }
@@ -228,6 +234,47 @@ function rank() {
     </div>`;
 }
 
+/* ───────── 설정: AI 비용 확인 ───────── */
+const RKEY = "smell_teacher_rate";
+function rate() { let r = 1450; try { r = Number(localStorage.getItem(RKEY)) || 1450; } catch (e) {} return r; }
+function won(usd) {
+  const w = usd * rate();
+  return w < 1 ? (w === 0 ? "0원" : "1원 미만") : Math.round(w).toLocaleString("ko-KR") + "원";
+}
+function settings() {
+  const u = board.usage;
+  const box = (title, x, note) => `
+    <div class="card">
+      <div class="note">${title}</div>
+      <div class="score" style="margin-top:6px">${won(x.usd)}</div>
+      <div class="note" style="margin-top:6px">AI 호출 ${Number(x.calls).toLocaleString("ko-KR")}회 · $${x.usd.toFixed(4)}</div>
+      <div class="note">읽은 글 ${Number(x.in_tokens).toLocaleString("ko-KR")} · 쓴 글 ${Number(x.out_tokens).toLocaleString("ko-KR")} 토큰</div>
+      ${note ? `<div class="note" style="margin-top:6px">${note}</div>` : ""}
+    </div>`;
+  const per = u && u.room.calls ? `한 번 호출에 평균 ${won(u.room.usd / u.room.calls)}` : "";
+  return `
+    <div class="stack">
+      <div><h2 style="font-size:22px">AI 비용 확인</h2>
+        <p class="lead">AI가 답할 때마다 쓴 양을 기록해 계산한 예상 금액입니다. 실제 청구 금액은 Anthropic 콘솔에서 확인합니다.</p></div>
+      ${u ? `<div class="cols" style="grid-template-columns:repeat(3,1fr)">
+        ${box("이번 수업 (" + esc(code) + ")", u.room, per)}
+        ${box("이번 달", u.month)}
+        ${box("전체 누적", u.total)}
+      </div>` : `<div class="msg">사용량을 불러오지 못했습니다.</div>`}
+      <div class="card stack">
+        <div class="row between" style="flex-wrap:wrap"><div><div class="note">사용 중인 AI 모델</div><div style="font-weight:600;font-size:18px">${esc(board.model || "")}</div></div>
+          <div class="note">요금 기준: 100만 토큰당 읽기 $${board.price ? board.price.input : ""} · 쓰기 $${board.price ? board.price.output : ""}</div></div>
+        <div class="row" style="flex-wrap:wrap">
+          <label class="f" for="rate" style="margin:0">환율 (1달러당 원)</label>
+          <input class="input" id="rate" inputmode="numeric" style="max-width:140px" value="${rate()}">
+          <button class="btn ghost small" id="rateSave">적용</button>
+          <button class="btn ghost small" id="useRefresh">새로 고침</button>
+        </div>
+        <p class="note">토큰은 AI가 글을 세는 단위입니다. 한글 한 글자가 대략 1~2토큰입니다.</p>
+      </div>
+    </div>`;
+}
+
 const SLIDES = [
   { t: "조향사는 어떤 일을 할까", p: "향을 섞는 사람이기 전에, 향을 말로 옮기는 사람입니다.", l: ["의뢰인은 원하는 향을 말로 설명합니다.", "조향사는 그 말을 듣고 향료를 고릅니다.", "그래서 조향사는 향을 표현하는 말을 계속 훈련합니다."] },
   { t: "오늘의 게임", p: "AI는 이 향을 맞힐 수 있을까", l: ["AI는 냄새를 맡지 못합니다.", "여러분이 쓴 설명만 읽고 열네 가지 향료 중 하나를 고릅니다.", "설명이 통하면 AI가 맞힙니다."] },
@@ -266,6 +313,13 @@ function bind() {
     paint(true);
     if (out.error) document.getElementById("cmsg").innerHTML = `<div class="msg" style="margin-top:14px">${ERR[out.error] || ERR.SERVER_ERROR}</div>`;
   };
+  const rs = document.getElementById("rateSave"), ur = document.getElementById("useRefresh");
+  if (rs) rs.onclick = () => {
+    const v = Number(document.getElementById("rate").value.replace(/[^0-9.]/g, ""));
+    if (v > 0) { try { localStorage.setItem(RKEY, String(v)); } catch (e) {} }
+    paint(true);
+  };
+  if (ur) ur.onclick = async () => { await pull(); paint(true); };
   const pv = document.getElementById("pv"), nx = document.getElementById("nx");
   if (pv) pv.onclick = () => { slideNo = Math.max(0, slideNo - 1); paint(true); };
   if (nx) nx.onclick = () => { slideNo = Math.min(SLIDES.length - 1, slideNo + 1); paint(true); };

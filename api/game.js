@@ -19,6 +19,11 @@
 // AI 모델. 가장 빠르고 저렴한 모델로 두었습니다.
 const MODEL = "claude-haiku-5-5";
 
+// 위 모델의 요금 (100만 토큰당 달러). 교사용 화면 "설정"의 예상 비용 계산에 씁니다.
+// 모델을 바꾸면 이 두 숫자도 그 모델 요금으로 바꿔 주세요.
+const PRICE_IN_USD = 0.10;   // AI가 읽는 글 (입력)
+const PRICE_OUT_USD = 0.50;  // AI가 쓰는 글 (출력)
+
 // 교사용 화면 비밀번호
 const TEACHER_PASS = process.env.TEACHER_PASS || "3035";
 
@@ -63,12 +68,12 @@ function hideName(text, name) {
 }
 const clean = (s, n) => String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, n);
 
-async function db(action, data) {
+async function db(action, data, fn) {
   const url = process.env.SMELL_SUPABASE_URL;
   const key = process.env.SMELL_SUPABASE_KEY;
   const secret = process.env.SMELL_DB_SECRET;
   if (!url || !key || !secret) throw new Error("DB_NOT_READY");
-  const r = await fetch(url + "/rest/v1/rpc/smell_api", {
+  const r = await fetch(url + "/rest/v1/rpc/" + (fn || "smell_api"), {
     method: "POST",
     headers: { "content-type": "application/json", apikey: key, authorization: "Bearer " + key },
     body: JSON.stringify({ p_secret: secret, p_action: action, p_data: data || {} }),
@@ -80,7 +85,8 @@ async function db(action, data) {
   return r.json();
 }
 
-async function claude(system, user, maxTokens) {
+// AI를 부르고, 쓴 토큰 수를 기록합니다. (code: 수업 코드, kind: guess 또는 coach)
+async function claude(system, user, maxTokens, code, kind) {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return { text: null, reason: "NO_KEY" };
   const r = await fetch("https://api.anthropic.com/v1/messages", {
@@ -99,6 +105,12 @@ async function claude(system, user, maxTokens) {
   }
   const data = await r.json();
   const text = (data.content || []).filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
+  const u = data.usage || {};
+  try {
+    await db("add", { code, kind, model: MODEL, in_tokens: u.input_tokens || 0, out_tokens: u.output_tokens || 0 }, "smell_usage_api");
+  } catch (e) {
+    console.error("사용량 기록 실패:", e.message);   // 기록이 안 돼도 게임은 계속합니다.
+  }
   return { text: text || null, reason: text ? "OK" : "EMPTY" };
 }
 
@@ -250,6 +262,20 @@ module.exports = async (req, res) => {
       if (all.error) return res.status(200).json({ error: "NO_ROOM" });
       const board = buildBoard(all);
       board.aiReady = !!process.env.ANTHROPIC_API_KEY;
+      if (action === "board") {
+        // 설정 화면의 비용 확인용: 이번 수업, 이번 달, 전체 누적
+        const cost = (x) => Object.assign({}, x, {
+          usd: (x.in_tokens * PRICE_IN_USD + x.out_tokens * PRICE_OUT_USD) / 1e6,
+        });
+        try {
+          const u = await db("sum", { code }, "smell_usage_api");
+          board.usage = { room: cost(u.room), month: cost(u.month), total: cost(u.total) };
+        } catch (e) {
+          board.usage = null;
+        }
+        board.model = MODEL;
+        board.price = { input: PRICE_IN_USD, output: PRICE_OUT_USD };
+      }
 
       if (action === "board") return res.status(200).json(board);
 
@@ -261,7 +287,7 @@ module.exports = async (req, res) => {
       const lines = (rows, label) => rows.slice(0, 25).map((r) =>
         `- (${label}, ${r.attempt_no}번째 도전${r.correct ? "" : ", AI가 고른 답: " + (r.ai_guess || "없음")}) ${r.description}`).join("\n");
       const user = `[AI가 맞힌 설명]\n${lines(sc.hits, "맞힘") || "- 없음"}\n\n[AI가 못 맞힌 설명]\n${lines(sc.misses, "못 맞힘") || "- 없음"}`;
-      const out = await claude(COACH_SYSTEM, user, 500);
+      const out = await claude(COACH_SYSTEM, user, 500, code, "coach");
       if (!out.text) return res.status(200).json({ error: out.reason });
       // 혹시라도 향료 이름이 들어가면 가립니다.
       const safe = hideName(out.text, sc.name);
@@ -320,7 +346,7 @@ module.exports = async (req, res) => {
       const wrong = mine.map((a) => a.ai_guess).filter(Boolean);
       const pool = cands.filter((c) => !wrong.includes(c));
       const user = `후보 목록: ${pool.join(", ")}\n이미 틀린 답: ${wrong.length ? wrong.join(", ") : "없음"}\n\n학생 설명:\n"""${text}"""`;
-      const ai = await claude(GUESS_SYSTEM, user, 200);
+      const ai = await claude(GUESS_SYSTEM, user, 200, code, "guess");
       if (!ai.text) return res.status(200).json({ error: ai.reason });
 
       const g = parseGuess(ai.text, pool);
