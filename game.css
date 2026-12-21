@@ -67,9 +67,9 @@ textarea.input{min-height:150px;resize:vertical;line-height:1.75}
 .msg.ok{background:var(--teal-l);color:var(--teal)}
 
 /* Each photo is sized by its container, including on narrow phones. */
-.tile{width:100%;aspect-ratio:4/5;position:relative;container-type:inline-size;mix-blend-mode:multiply}
-.tile img{display:block;width:100%;height:100%;object-fit:contain}
-.tile span{position:absolute;top:62.5%;left:50%;transform:translate(-50%,-50%);font:normal 26cqw/1 Georgia,"Times New Roman",serif;color:#312617;letter-spacing:-.04em}
+.tile{width:100%;aspect-ratio:4/5;position:relative;container-type:inline-size;overflow:hidden;border-radius:8px}
+.tile img{position:absolute;display:block;left:50%;top:50%;width:217%;max-width:none;height:auto;transform:translate(-51%,-49.5%)}
+.tile span{position:absolute;top:63%;left:50%;transform:translate(-50%,-50%);font:600 19cqw/1.35 "SCoreDream",sans-serif;background:#f8f3df;color:#322517;width:33%;text-align:center;letter-spacing:-.04em}
 .tile.out{opacity:.65}
 .points{font-weight:800;font-size:40px;line-height:1}
 .points small{font-size:15px;font-weight:400;color:var(--mute)}

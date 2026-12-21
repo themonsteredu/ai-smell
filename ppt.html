@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>조향사 · 수업 슬라이드</title>
 <link rel="icon" href="assets/mark.svg">
-<link rel="icon" href="assets/mark.svg">
 <link rel="stylesheet" href="game.css">
 <link rel="stylesheet" href="ppt.css">
 <script src="career.js" defer></script>
 <script src="vendor/qrcode.min.js" defer></script>
 <script src="lesson-timer.js" defer></script>
+<script src="lesson-plan.js" defer></script>
 <script src="ppt.js" defer></script>
 </head>
 <body>
@@ -37,19 +37,17 @@
   <div id="stage">
     <!-- 1 -->
     <section class="sl photo cover" data-title="조향사">
-      <img class="portrait" src="assets/atelier.webp" alt="향료병과 향을 만드는 재료가 놓인 작업대">
+      <img class="portrait" src="assets/library.webp" alt="도서관의 책장 사이 통로">
       <div class="chapter-copy">
-        <p class="eyebrow">PERFUMER</p>
         <h1>조향사</h1>
-        <p>코로 맡은 향을 <br>말로 전할 수 있을까요?</p>
+        <p>우리 학교 도서관 문을 열면<br>어떤 냄새가 날까요?</p>
       </div>
-      <div class="edition">진로체험 수업 <i></i> 1차시 <i></i> 45분</div>
     </section>
 
     <!-- 2 -->
     <section class="sl" data-title="아침에 만난 향">
-      <h2>오늘 아침, 어떤 향을 만났나요?</h2>
-      <p class="prompt">아침에 맡아 본 향을 모두 골라 보세요.</p>
+      <h2>아침에 어떤 향을 맡았나요?</h2>
+      <p class="prompt">씻거나 아침을 먹을 때 맡은 향을 골라 보세요.</p>
       <div class="poll" id="morning">
         <button type="button">샴푸</button><button type="button">치약</button>
         <button type="button">비누</button><button type="button">섬유유연제</button>
@@ -61,15 +59,16 @@
 
     <!-- 3 -->
     <section class="sl photo" data-title="조향사가 하는 일">
-      <img class="portrait" src="assets/perfumer.webp" alt="시향지로 향을 확인하는 조향사">
-      <h2>조향사는 무슨 일을 할까요?</h2>
-      <p class="prompt">여러 향료를 섞어서 제품에 어울리는 <br>새로운 향을 만들어요.</p>
-      <div class="definition f"><h3>퍼퓨머</h3><p>향수, 샴푸, 세제처럼 일상에서 쓰는 <br>제품의 향을 만들어요.</p></div>
-      <div class="definition f"><h3>플레이버리스트</h3><p>과자, 음료, 아이스크림처럼 먹고 마시는 <br>식품의 향을 만들어요.</p></div>
+      <img class="portrait" src="assets/perfumer.webp" alt="피펫으로 향료를 덜어 내는 모습">
+      <h2>딸기 향을 만드는 두 사람</h2>
+      <p class="prompt">조향사는 향료를 골라 섞고, 제품에 맞게<br>향의 세기와 느낌을 조절해요.</p>
+      <div class="definition f"><h3>샴푸의 딸기 향을 만드는 퍼퓨머</h3><p>머리를 감고 말린 뒤에도<br>어떤 향이 남는지 확인해요.</p></div>
+      <div class="definition f"><h3>딸기 우유의 향을 만드는 플레이버리스트</h3><p>우유를 마실 때 딸기 향이<br>맛과 잘 어울리는지 살펴봐요.</p></div>
+      <button class="minor" id="videoShortcut">조향사 영상 보기</button>
     </section>
 
     <!-- 4 -->
-    <section class="sl" data-title="조향사 영상">
+    <section class="sl" data-title="조향사 영상 (선택)" data-extra>
       <h2>영상으로 만나는 조향사</h2>
       <div class="watch">
         <div>
@@ -78,18 +77,18 @@
         </div>
         <div>
           <div id="videos" aria-label="영상 선택"></div>
-          <div class="watch-question"><strong>보면서 찾아볼까요?</strong>조향사는 향을 맡고 나서 <br>무엇을 기록하나요?</div>
+          <div class="watch-question"><strong>영상 속 작업대</strong>어떤 도구로 향료의 양을<br>조절하나요?</div>
         </div>
       </div>
     </section>
 
     <!-- 5 -->
     <section class="sl" data-title="향을 만드는 다섯 단계">
-      <h2>의뢰에서 완성까지</h2>
+      <h2>도서관에서 온 부탁</h2>
       <div class="process">
-        <div class="request"><span>오늘의 의뢰</span>
-          <p>“우리 학교 도서관에 <br>어울릴 만한 향을 <br>만들어 주세요.”</p>
-          <small>어떤 순서로 시작할까요?</small>
+        <div class="request"><span>사서 선생님의 부탁</span>
+          <p>“새 책을 펼칠 때처럼<br>은은한 향을<br>만들어 주세요.”</p>
+          <small>향이 너무 진하면 어떻게 할까요?</small>
         </div>
         <ol class="lesson-list">
           <li class="f"><b>의뢰</b><span>누가, 어디서 쓸 향인지 들어요.</span></li>
@@ -104,7 +103,7 @@
     <!-- 6 -->
     <section class="sl" data-title="일하는 곳">
       <h2>어디에서 일할까요?</h2>
-      <p class="prompt">제품을 골라서 어떤 회사에서 향을 만들지 확인해 보세요.</p>
+      <p class="prompt">향을 확인하는 순간이 제품마다 달라요. 하나씩 골라 보세요.</p>
       <div class="workplaces" role="group" aria-label="제품 선택">
         <button type="button" aria-pressed="true" data-place="화장품 회사" data-example="피부에 바른 뒤 남는 향까지 살펴봐요.">로션</button>
         <button type="button" aria-pressed="false" data-place="생활용품 회사" data-example="빨래를 말린 뒤 옷에 남는 향을 확인해요.">섬유유연제</button>
@@ -115,95 +114,96 @@
     </section>
 
     <!-- 7 -->
-    <section class="sl" data-title="필요한 능력">
-      <h2>어떤 힘이 필요할까요?</h2>
-      <div class="abilities">
-        <div class="figure">
-          <div>100<span>가지</span></div>
-          <p>서로 다른 향 100가지를 <br>어떻게 기억할 수 있을까요?</p>
-        </div>
-        <ol class="lesson-list plain">
-          <li class="f">비슷한 향을 구별하고 기억하는 힘</li>
-          <li class="f">느낌을 말로 표현하는 힘</li>
-          <li class="f">향료의 성질과 비율을 이해하는 힘</li>
-          <li class="f">고치고 다시 맡아 보는 끈기</li>
-        </ol>
+    <section class="sl" data-title="향을 기록하는 법">
+      <h2>한 달 뒤에 같은 향을 만들려면?</h2>
+      <p class="prompt">다시 읽었을 때 더 도움이 될 기록을 골라 보세요.</p>
+      <div class="journal" role="group" aria-label="조향 일지 비교">
+        <button aria-pressed="false" data-feedback="새 책일까요, 오래된 신문일까요? 향의 세기도 궁금해요."><b>기록 1</b><span>종이 냄새</span></button>
+        <button aria-pressed="false" data-feedback="‘마른’은 종이의 상태를, ‘은은하게’는 향의 세기를 알려 줘요."><b>기록 2</b><span>새 책을 펼칠 때 <em>마른</em> 종이 냄새가 <em>은은하게</em> 난다.</span></button>
       </div>
+      <p class="feedback" aria-live="polite">향이 얼마나 진했는지 알려 주는 말은 무엇인가요?</p>
     </section>
 
     <!-- 8 -->
     <section class="sl" data-title="조향사가 되는 길">
       <h2>조향사가 되는 길</h2>
-      <p class="prompt">향을 표현하는 감각과 정확하게 실험하는 습관을 함께 길러요.</p>
+      <p class="prompt">비슷한 향을 구별하고, 조금씩 바꿔 가며 기록해요.</p>
       <ol class="routes">
         <li class="f"><span>01</span><b>관련 분야 공부</b><p>화학, 화장품, 식품 등 <br>관심 분야를 공부해요.</p></li>
         <li class="f"><span>02</span><b>현장 경험</b><p>회사 연구실이나 전문 <br>교육기관에서 배워요.</p></li>
         <li class="f"><span>03</span><b>조향 훈련</b><p>향을 구별하고 배합한 뒤 <br>결과를 기록해요.</p></li>
       </ol>
-      <p class="afterword f">관심이 있다면 매일 한 가지 향을 골라 ‘향기 일기’를 써 보세요.</p>
+      <p class="afterword f">오늘 향기 일기를 쓴다면 어떤 냄새를 적어 둘까요?</p>
     </section>
 
     <!-- 9 -->
-    <section class="sl photo chapter dark" data-title="향을 말로 옮기기">
-      <img class="portrait" src="assets/atelier.webp" alt="">
-      <div class="chapter-copy">
-        <p class="eyebrow">오늘의 조향 훈련</p>
-        <h2>향을 말로 <br>옮기기</h2>
-        <p>조향사처럼 향을 맡고 <br>AI에게 단서를 전해 봐요.</p>
+    <section class="sl" data-title="짝 활동 · 냄새로 장소 맞히기">
+      <h2>짝의 설명을 듣고 장소 맞히기</h2>
+      <p class="prompt">장소 이름은 빼고 냄새로만 설명하세요.</p>
+      <div class="pair">
+        <div class="stopwatch">
+          <p id="phase" aria-live="polite">짝 활동</p>
+          <strong id="remaining" role="timer">02:00</strong>
+          <div><button class="action" id="startPair">시작</button><button class="minor" id="resetPair">다시</button></div>
+        </div>
+        <ol id="turns">
+          <li><b>20초</b>학교 안에서 한 곳 떠올리기</li>
+          <li><b>40초</b>내가 설명하고 짝이 맞히기</li>
+          <li><b>40초</b>서로 역할 바꾸기</li>
+          <li><b>20초</b>결정적인 단서 한 가지 말하기</li>
+        </ol>
       </div>
     </section>
 
     <!-- 10 -->
-    <section class="sl" data-title="AI 향 맞히기">
-      <h2>AI는 이 향을 맞힐 수 있을까요?</h2>
-      <div class="challenge">
-        <div class="tile"><img src="assets/bottle.webp" alt="향료가 든 유리병"><span>?</span></div>
-        <div>
-          <p>이 게임에서 AI가 받는 단서는 <br><em>여러분이 쓴 글</em>뿐이에요.</p>
-          <ol class="lesson-list plain">
-            <li class="f">여러분이 시향지로 향을 맡아요.</li>
-            <li class="f">향의 특징을 문장으로 적어 보내요.</li>
-            <li class="f">AI가 향료 14가지 중 하나를 골라요.</li>
-          </ol>
-        </div>
-      </div>
+    <section class="sl photo" data-title="AI 향 맞히기">
+      <img class="portrait" src="assets/atelier.webp" alt="나무 받침에 올려 둔 갈색 스포이트 병">
+      <h2>이번에는 AI가 맞혀요</h2>
+      <p class="prompt">AI는 여러분의 글을 읽고 <br>향료 14가지 중 하나를 골라요.</p>
+      <ol class="lesson-list plain game-steps">
+        <li class="f">시향지와 같은 번호의 병을 골라요.</li>
+        <li class="f">향료 이름을 빼고 10자 이상 적어요.</li>
+        <li class="f">AI가 틀리면 단서를 하나 더 알려 줘요.</li>
+      </ol>
     </section>
 
     <!-- 11 -->
     <section class="sl" data-title="설명 규칙과 점수">
-      <h2>어느 쪽이 좋은 단서일까요?</h2>
-      <p class="prompt">향료 이름을 숨기고, 다른 것에 빗대어 표현해 보세요.</p>
-      <div class="choices" role="group" aria-label="보낼 수 있는 문장 고르기">
-        <button aria-pressed="false" data-feedback="향료 이름이 들어가서 보낼 수 없어요. 맛이나 느낌을 떠올려 보세요."><b>A</b>레몬 냄새가 나요.</button>
-        <button aria-pressed="false" data-feedback="맞아요! 사탕에 빗대어 색과 맛을 함께 표현했어요."><b>B</b>노란 사탕처럼 시고 상큼해요.</button>
+      <h2>어느 문장을 들으면 향이 더 잘 떠오르나요?</h2>
+      <p class="prompt">두 문장을 읽고 한쪽에 손을 들어 보세요.</p>
+      <div class="choices" role="group" aria-label="향이 더 잘 떠오르는 문장 고르기">
+        <button aria-pressed="false" data-feedback="달콤한 향은 사탕에서도, 과일에서도 나요. 어떤 단서를 더 줄까요?"><b>A</b>정말 달콤한 냄새가 나요.</button>
+        <button aria-pressed="false" data-feedback="‘갓 구운’과 ‘고소해요’가 더해지니 따뜻한 빵집이 떠올라요."><b>B</b>갓 구운 쿠키처럼 달고 고소해요.</button>
       </div>
-      <p class="feedback" aria-live="polite" id="feedback">보낼 수 있는 문장을 눌러 보세요.</p>
+      <p class="feedback" aria-live="polite" id="feedback">어떤 낱말이 도움이 됐나요?</p>
       <div class="scoring f"><p>한 병에 <strong>세 번</strong>까지 도전해요.</p><span>첫 번째 <b>3점</b></span><span>두 번째 <b>2점</b></span><span>세 번째 <b>1점</b></span></div>
     </section>
 
     <!-- 12 -->
     <section class="sl photo" data-title="시향하는 방법">
-      <img class="portrait" src="assets/perfumer.webp" alt="코에서 조금 떨어진 곳에 시향지를 든 조향사">
-      <h2>조향사처럼 향을 맡아요</h2>
-      <div class="definition f"><h3>시향지 사용하기</h3><p>병에 코를 대지 않고 선생님이 준비한 <br>시향지로 향을 맡아요.</p></div>
-      <div class="definition f"><h3>잠깐 쉬기</h3><p>다른 향을 맡기 전에 잠깐 쉬어요. <br>불편하면 멈추고 선생님께 알려요.</p></div>
-      <div class="definition f"><h3>손 씻기</h3><p>향료가 손에 묻으면 바로 씻어요.</p></div>
+      <img class="portrait" src="assets/blotter.webp" alt="시향지로 향을 확인하는 모습">
+      <h2>시향지로 향을 맡는 법</h2>
+      <div class="definition f"><h3>코에서 조금 떨어뜨려요</h3><p>병에 코를 대지 마세요. 선생님이 건넨<br>시향지로 잠깐 맡아 보세요.</p></div>
+      <div class="definition f"><h3>다른 향을 맡기 전에는 쉬어요</h3><p>불편하면 멈추고 선생님께 알려요.<br>짝의 설명을 듣고 적어도 돼요.</p></div>
+      <div class="definition f"><h3>손에 묻었을 때</h3><p>향료가 손에 묻으면 바로 씻어요.</p></div>
     </section>
 
     <!-- 13 -->
-    <section class="sl" data-title="다 같이 연습">
-      <h2>먼저 다 같이 연습해 봐요</h2>
-      <p class="prompt">연습용 향을 맡고, 떠오르는 말을 불러 주세요.</p>
-      <div class="sentences">
-        <div class="f"><b>느낌만 쓴 문장</b><p>“좋은 냄새가 나요.”</p></div>
-        <div class="f"><b>장소와 느낌을 쓴 문장</b><p>“빵집에서 갓 꺼낸 쿠키처럼 <br>달고 포근한 냄새가 나요.”</p></div>
+    <section class="sl whiteboard" data-title="우리 반의 첫 문장">
+      <h2>우리 반의 첫 문장</h2>
+      <p class="prompt">무엇과 닮았나요? 향이 얼마나 진한가요?</p>
+      <div class="draft">
+        <label for="sentence">친구들이 말한 단서 두 가지를 한 문장으로 적어 보세요.</label>
+        <textarea id="sentence" rows="2" maxlength="200" placeholder="여기에 우리 반의 문장을 적으세요."></textarea>
+        <div class="row between"><div class="row"><button class="minor" id="sample">예문 넣기</button><button class="minor" id="clearText">지우기</button></div>
+          <span id="length" role="status">0자 / 10자 이상</span></div>
       </div>
-      <div class="bottom-line"><p>두 문장을 읽은 AI의 답이 어떻게 다를까요?</p><button class="action" data-tab="practice">연습하기 <svg><use href="#arrow"/></svg></button></div>
+      <div class="bottom-line"><p>향료 이름을 빼고 함께 읽어 볼까요?</p><button class="action" data-tab="practice">함께 연습 <svg><use href="#arrow"/></svg></button></div>
     </section>
 
     <!-- 14 -->
     <section class="sl" data-title="학생 입장과 타이머">
-      <h2>이제 여러분 차례예요</h2>
+      <h2>수업에 입장하세요</h2>
       <div class="join-layout">
         <div class="join-code">
           <div id="qr" role="img" aria-label="학생 입장 QR 코드"></div>
@@ -222,8 +222,8 @@
 
     <!-- 15 -->
     <section class="sl" data-title="우리 반 설명과 점수">
-      <h2>어떤 단서가 AI에게 통했나요?</h2>
-      <p class="prompt">같은 향을 다르게 표현한 문장을 찾아 비교해 보세요.</p>
+      <h2>같은 향을 어떻게 설명했나요?</h2>
+      <p class="prompt">한 병을 고른 뒤 우리 반 친구들이 쓴 두 문장을 읽어 보세요.</p>
       <ol class="lesson-list plain discussion">
         <li class="f">무엇에 빗대어 썼나요?</li>
         <li class="f">느낌과 세기를 함께 표현했나요?</li>
@@ -233,19 +233,18 @@
     </section>
 
     <!-- 16 -->
-    <section class="sl dark insight" data-title="AI가 받은 단서">
-      <p class="eyebrow">오늘의 발견</p>
+    <section class="sl insight" data-title="AI가 받은 단서">
       <h2>같은 향을 맡았는데 <br>왜 AI의 답이 달랐을까요?</h2>
-      <p class="f">AI는 우리가 적어 준 단서로 향을 추측했어요.</p>
-      <p class="f">그 추측이 맞는지 확인하는 건 향을 맡은 우리의 몫이에요.</p>
+      <p class="f">AI가 고른 향과 실제 병에 든 향을 비교해 보세요.</p>
+      <p class="f">다른 향으로 짐작하게 만든 단어가 있었나요?</p>
     </section>
 
     <!-- 17 -->
     <section class="sl" data-title="조향사의 일과 연결하기">
-      <h2>오늘 우리도 조향사처럼 일했어요</h2>
+      <h2>조향사와 우리가 한 일은 어떻게 닮았나요?</h2>
       <div class="comparison">
         <div><b>오늘 우리가 한 일</b><b>조향사가 하는 일</b></div>
-        <div class="f"><span>다섯 가지 향을 맡고 구별했어요.</span><span>여러 향료의 차이를 기억해요.</span></div>
+        <div class="f"><span>시향지마다 다른 향을 구별했어요.</span><span>여러 향료의 차이를 기억해요.</span></div>
         <div class="f"><span>향의 특징을 글로 표현했어요.</span><span>의뢰인과 원하는 향을 이야기해요.</span></div>
         <div class="f"><span>AI의 답을 보고 문장을 고쳤어요.</span><span>원하는 향이 날 때까지 조합을 바꿔요.</span></div>
       </div>
@@ -253,7 +252,7 @@
 
     <!-- 18 -->
     <section class="sl" data-title="나와 조향사">
-      <h2>나는 어떤 일이 가장 재미있었나요?</h2>
+      <h2>한 가지 더 해 보고 싶은 일은?</h2>
       <p class="prompt">하나를 골라 옆 친구와 이유를 나눠 보세요.</p>
       <div class="poll reflection" id="reflection">
         <button>향 구별하기</button><button>향 설명하기</button><button>설명 고치기</button>
@@ -264,8 +263,8 @@
 
     <!-- 19 -->
     <section class="sl" data-title="다음 시간의 의뢰">
-      <h2>우리 학교에 어울리는 향을 부탁해요</h2>
-      <p class="prompt">다음 시간에는 모둠이 맡은 공간에 어울릴 향을 설계하고 직접 만들어요.</p>
+      <h2>도서관 말고 어디에 향을 더할까요?</h2>
+      <p class="prompt">도서관에는 새 책처럼 은은한 향을 골랐어요. 다른 공간은 어떨까요?</p>
       <div class="poll school" id="school">
         <button>도서관</button><button>보건실</button><button>교실</button><button>휴게실</button><button>화장실</button>
       </div>
@@ -277,9 +276,8 @@
     <section class="sl photo chapter finish" data-title="마무리">
       <img class="portrait" src="assets/atelier.webp" alt="">
       <div class="chapter-copy">
-        <p class="eyebrow">오늘의 수업을 마치며</p>
-        <h2>오늘의 향을 <br>기억해요.</h2>
-        <p>집에 가는 길에 만나는 향 하나를 <br>나만의 문장으로 남겨 보세요.</p>
+        <h2>우리 모둠의<br>한 문장</h2>
+        <p>“우리 모둠은 ______에 어울리는<br>______ 같은 향을 만들고 싶어요.”</p>
       </div>
     </section>
   </div>
@@ -289,6 +287,7 @@
   <div id="bar"><i></i></div>
   <div class="tools">
     <button id="menu" aria-haspopup="dialog" aria-label="목차"><svg><use href="#contents"/></svg><span>목차</span></button>
+    <button id="cue" title="이 장의 교사 대본 보기" aria-label="교사 대본"><svg viewBox="0 0 24 24"><path d="M4 3h16v18H4zM8 8h8m-8 4h8m-8 4h5"/></svg><span>교사 대본</span></button>
     <button id="mode" aria-pressed="false" title="내용을 한 줄씩 공개하기" aria-label="한 줄씩 공개"><svg><use href="#layers"/></svg><span>한 줄씩</span></button>
   </div>
   <div class="transport">
@@ -304,7 +303,15 @@
 
 <dialog id="outline" aria-labelledby="outlineTitle">
   <div class="dialog-top"><h2 id="outlineTitle">수업 목차</h2><button class="minor" id="closeMenu">닫기</button></div>
+  <p class="outline-note">1~13장 도입 10분 · 4장 영상은 선택 자료입니다.</p>
   <div id="jump"></div>
+</dialog>
+<dialog id="cueSheet" aria-labelledby="cueTitle">
+  <div class="dialog-top"><h2 id="cueTitle"></h2><button class="minor" id="closeCue" autofocus>닫기</button></div>
+  <p id="cueSay"></p>
+  <h3>칠판 앞에서</h3><p id="cueAction"></p>
+  <h3>대답이 없을 때</h3><p id="cueBackup"></p>
+  <a id="openGuide" href="guide.html" target="_blank" rel="noopener">10분 진행안 전체 보기 ↗</a>
 </dialog>
 </body>
 </html>

@@ -16,6 +16,15 @@
   let page = 0, step = 0, progressive = query.get("all") !== "1" && read("smell_teacher_progressive") === "1";
   let videoIndex = 0;
 
+  const cueSheet = byId("cueSheet");
+  const stamp = seconds => pad(Math.floor(seconds / 60)) + ":" + pad(seconds % 60);
+  let elapsed = 0;
+  const ranges = {};
+  for (const [id, entry] of Object.entries(LESSON_PLAN)) {
+    ranges[id] = stamp(elapsed) + " – " + stamp(elapsed + entry.seconds);
+    elapsed += entry.seconds;
+  }
+
   function fit() {
     if (!viewport.clientWidth || !viewport.clientHeight) return;
     stage.classList.toggle("vertical", viewport.clientWidth / viewport.clientHeight < 1.04);
@@ -37,6 +46,11 @@
     button.innerHTML = "<span>" + pad(n) + "</span>";
     button.append(slide.dataset.title);
     button.onclick = () => { outline.close(); show(n); };
+    if (LESSON_PLAN[n]) {
+      const time = document.createElement("small");
+      time.textContent = stamp(LESSON_PLAN[n].seconds);
+      button.append(time);
+    }
     byId("jump").append(button);
   });
 
@@ -61,7 +75,14 @@
   function show(n, position = 0) {
     n = normalize(n);
     if (page === 4 && n !== 4) stopVideo();
+    if (page === 9 && n !== 9) pausePair();
+    if (cueSheet.open) cueSheet.close();
     page = n;
+    byId("cue").hidden = !LESSON_PLAN[n];
+    if (LESSON_PLAN[n]) {
+      byId("cue").title = ranges[n] + " 교사 대본";
+      byId("cue").querySelector("span").textContent = "교사 대본 " + stamp(LESSON_PLAN[n].seconds);
+    }
     slides.forEach((slide, index) => {
       slide.classList.toggle("on", index + 1 === n);
       byId("jump").children[index].setAttribute("aria-current", String(index + 1 === n));
@@ -78,12 +99,12 @@
   function next() {
     if (!page || byId("next").disabled) return;
     if (step < slides[page - 1].querySelectorAll(".f").length) paintStep(step + 1);
-    else show(page + 1);
+    else show(page + (slides[page]?.hasAttribute("data-extra") ? 2 : 1));
   }
   function prev() {
     if (!page || byId("prev").disabled) return;
     if (progressive && step > 0) paintStep(step - 1);
-    else show(page - 1, Infinity);
+    else show(page - (slides[page - 2]?.hasAttribute("data-extra") ? 2 : 1), Infinity);
   }
   function full() {
     if (embedded) return tellTeacher({ type:"lesson-full" });
@@ -91,6 +112,8 @@
     request?.catch(() => { byId("full").title = "브라우저에서 전체 화면을 허용해 주세요."; });
   }
   function pause() {
+    if (cueSheet.open) cueSheet.close();
+    pausePair();
     if (outline.open) outline.close();
     stopVideo();
   }
@@ -112,7 +135,7 @@
   });
   document.addEventListener("visibilitychange", () => { if (document.hidden) stopVideo(); });
   window.addEventListener("keydown", event => {
-    if (!page || outline.open || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+    if (!page || outline.open || cueSheet.open || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
     if (event.target.closest?.("input,textarea,select")) return;
     if ([" ", "Enter"].includes(event.key) && event.target.closest?.("button,a")) return;
     if (["ArrowRight","PageDown"," ","Enter"].includes(event.key)) next();
@@ -146,7 +169,7 @@
   byId("backTeacher").hidden = embedded;
   byId("backTeacher").onclick = () => location.assign("teacher.html");
   stage.addEventListener("click", event => {
-    if (event.target.closest("a,button,iframe,.video,.join-layout")) return;
+    if (event.target.closest("a,button,iframe,.video,.join-layout,.draft,.pair,textarea,input,label") || document.activeElement === byId("sentence")) return;
     next();
   });
   stage.querySelectorAll("[data-tab]").forEach(button => {
@@ -159,8 +182,12 @@
     button.onclick = () => {
       const tab = button.dataset.tab;
       pause();
-      if (embedded) tellTeacher({type:"lesson-tab", tab});
-      else location.assign("teacher.html?tab=" + encodeURIComponent(tab) + "&s=" + page);
+      const description = tab === "practice" ? byId("sentence").value.trim() : "";
+      if (embedded) tellTeacher({type:"lesson-tab", tab, description});
+      else {
+        if (tab === "practice" && read("smell_teacher_code")) store("smell_practice_" + read("smell_teacher_code"), description);
+        location.assign("teacher.html?tab=" + encodeURIComponent(tab) + "&s=" + page);
+      }
     };
   });
 
@@ -191,9 +218,68 @@
   stage.querySelectorAll("[data-feedback]").forEach(button => {
     button.onclick = () => {
       pick(button.parentElement, button);
-      byId("feedback").textContent = button.dataset.feedback;
+      button.closest(".sl").querySelector(".feedback").textContent = button.dataset.feedback;
     };
   });
+
+  byId("videoShortcut").onclick = () => show(4);
+  byId("cue").onclick = () => {
+    const cue = LESSON_PLAN[page];
+    if (!cue) return;
+    byId("cueTitle").textContent = cue.title + "  ·  " + ranges[page];
+    byId("cueSay").textContent = cue.say;
+    byId("cueAction").textContent = cue.action;
+    byId("cueBackup").textContent = cue.backup;
+    byId("openGuide").href = "guide.html#slide-" + page;
+    cueSheet.showModal();
+  };
+  byId("closeCue").onclick = () => cueSheet.close();
+
+  // The two-minute partner exercise is separate from the main game timer.
+  const pairDuration = LESSON_PLAN[9].seconds;
+  const turnLabels = ["장소 떠올리기", "첫 번째 설명", "역할 바꾸기", "단서 나누기", "짝 활동 끝"];
+  let pairLeft = pairDuration, deadline = 0, interval;
+  function pairPaint() {
+    if (deadline) {
+      pairLeft = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      if (!pairLeft) { clearInterval(interval); deadline = 0; }
+    }
+    const spent = pairDuration - pairLeft;
+    const phase = spent < 20 ? 0 : spent < 60 ? 1 : spent < 100 ? 2 : spent < 120 ? 3 : 4;
+    const label = !deadline && !spent ? "짝 활동" : turnLabels[phase];
+    if (byId("phase").textContent !== label) byId("phase").textContent = label;
+    byId("remaining").textContent = stamp(pairLeft);
+    byId("startPair").textContent = deadline ? "멈춤" : !pairLeft ? "다시 시작" : spent ? "계속" : "시작";
+    Array.from(byId("turns").children).forEach((el,i) => el.classList.toggle("current", i === phase && !!(deadline || spent)));
+  }
+  function pausePair() {
+    if (deadline) pairPaint();
+    clearInterval(interval);
+    deadline = 0;
+    pairPaint();
+  }
+  byId("startPair").onclick = () => {
+    if (deadline) return pausePair();
+    deadline = Date.now() + (pairLeft || pairDuration) * 1000;
+    pairPaint();
+    interval = setInterval(pairPaint, 250);
+  };
+  byId("resetPair").onclick = () => { pausePair(); pairLeft = pairDuration; pairPaint(); };
+
+  const sentence = byId("sentence");
+  function showLength() {
+    const length = sentence.value.trim().length;
+    byId("length").textContent = length + "자" + (length < 10 ? " / 10자 이상" : "");
+    byId("sample").disabled = !!length;
+    byId("clearText").disabled = sentence.value.length === 0;
+  }
+  byId("sample").onclick = () => {
+    sentence.value = "갓 구운 쿠키처럼 고소한 냄새가 은은하게 나요.";
+    showLength();
+  };
+  byId("clearText").onclick = () => { sentence.value = ""; showLength(); sentence.focus(); };
+  sentence.oninput = showLength;
+  showLength();
 
   // Creating an iframe is a deliberate action. Merely navigating past the slide loads no video.
   function chooseVideo(index) {

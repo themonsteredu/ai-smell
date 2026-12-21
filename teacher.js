@@ -77,7 +77,7 @@ function gate(problem="") {
   app.innerHTML = `
     <header class="studio-head">${logo}<a class="plain" href="index.html">${icon("back")} 처음으로</a></header>
     <section class="signin">
-      <div class="photo"><img src="assets/perfumer.webp" alt="시향지의 향을 확인하는 조향사"></div>
+      <div class="photo"><img src="assets/perfumer.webp" alt="피펫으로 향료를 덜어 내는 모습"></div>
       <form id="auth">
         <div class="kicker">조향사 진로체험 · 45분</div>
         <h1>선생님 입장</h1>
@@ -112,7 +112,9 @@ function setup(problem="") {
   app.innerHTML = `
     <header class="studio-head">${logo}<button class="plain" id="logout">로그아웃</button></header>
     <section class="prepare">
-      <div class="row between wrapx"><h1>수업 준비</h1><a href="ppt.html?preview=1" class="plain">슬라이드 미리 보기 ${icon("next")}</a></div>
+      <div class="row between wrapx"><h1>수업 준비</h1>
+        <div class="row wrapx"><a href="guide.html" target="_blank" rel="noopener" class="plain">10분 도입 진행안 ↗</a>
+        <a href="ppt.html?preview=1" class="plain">슬라이드 미리 보기 ${icon("next")}</a></div></div>
       <form class="reopen" id="previous">
         <label for="old">기존 수업 이어하기</label>
         <input class="input" id="old" inputmode="numeric" autocomplete="off" placeholder="수업 코드 4자리" maxlength="4" pattern="[0-9]{4}" value="${esc(sget(CKEY))}" required>
@@ -184,6 +186,8 @@ async function openRoom(c, view, startPage) {
   sset("smell_teacher_page", String(page));
   scentNo = 1; coach = {}; coachBusy = practiceBusy = revealing = false;
   practiceDraft = practiceMsg = notesMsg = ""; tries = [];
+  if (view === "practice") practiceDraft = sget("smell_practice_" + code).slice(0,200);
+  sset("smell_practice_" + code, "");
   mount();
   showTab(view);
   schedule();
@@ -267,7 +271,13 @@ window.addEventListener("message", e=>{
   if (d.type==="lesson-page" && Number.isInteger(d.page) && d.page>0 && d.page<=20) {
     page=d.page; sset("smell_teacher_page",String(page));
   }
-  if (d.type==="lesson-tab" && TABS.some(([key])=>key===d.tab)) showTab(d.tab);
+  if (d.type==="lesson-tab" && TABS.some(([key])=>key===d.tab)) {
+    if (d.tab==="practice" && typeof d.description==="string" && d.description && !practiceBusy) {
+      practiceDraft = d.description.slice(0,200);
+      practiceMsg = "";
+    }
+    showTab(d.tab);
+  }
   if (d.type==="lesson-full") full();
 });
 function full(){
@@ -398,8 +408,8 @@ function practice() {
         <p>향료 이름은 빼고, 어떤 것과 닮았는지 적어 보세요.</p>
         <textarea class="input" id="ptext" maxlength="200" placeholder="우리 반이 떠올린 표현을 적어 보세요." ${practiceBusy?"disabled":""}>${esc(practiceDraft)}</textarea>
         <div class="row wrapx examples"><span>예시 넣기</span>
-          <button type="button" data-example="좋은 냄새가 나요." ${practiceBusy?"disabled":""}>짧은 설명</button>
-          <button type="button" data-example="빵집에서 갓 꺼낸 쿠키처럼 달고 포근한 냄새가 나요." ${practiceBusy?"disabled":""}>구체적인 설명</button>
+          <button type="button" data-example="정말 달콤한 냄새가 나요." ${practiceBusy?"disabled":""}>문장 A</button>
+          <button type="button" data-example="갓 구운 쿠키처럼 달고 고소해요." ${practiceBusy?"disabled":""}>문장 B</button>
         </div>
         <p class="msg" role="alert" ${practiceMsg?"":"hidden"}>${esc(practiceMsg)}</p>
         <button class="btn block" id="psend" ${practiceBusy?"disabled":""}>${practiceBusy?"AI가 읽고 있어요…":"AI에게 보내기"}</button>
