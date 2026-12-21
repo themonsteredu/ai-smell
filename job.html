@@ -7,10 +7,11 @@
 <link rel="stylesheet" href="game.css">
 </head>
 <body>
-<div class="wrap" style="max-width:760px">
+<div class="wrap" style="max-width:760px"><div class="brand"><b>MOAKIT</b><span>학교로 찾아가는 진로체험</span></div>
   <div class="stack">
-    <div style="max-width:92px" id="bottle"></div>
     <div>
+      <p class="note" style="font-weight:600;color:var(--teal)">직업 알아보기</p>
+      <div class="bar" style="margin-top:10px"></div>
       <h1 class="title big">조향사라는 직업</h1>
       <p class="lead">향료를 섞어 새로운 향을 만들거나, 제품에 어울리는 향을 입히는 사람입니다.</p>
     </div>
@@ -85,7 +86,6 @@
 <script src="bottle.js"></script>
 <script src="career.js"></script>
 <script>
-document.getElementById("bottle").innerHTML = bottleSvg("향", "");
 let vi = 0;
 function showVideo(i) {
   vi = i;

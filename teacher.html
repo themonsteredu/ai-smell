@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="game.css">
 </head>
 <body>
-<div class="wrap wide" id="app"></div>
+<div class="wrap wide"><div class="brand"><b>MOAKIT</b><span>향 맞히기 게임 교사용</span></div><div id="app"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="bottle.js"></script>
@@ -63,7 +63,7 @@ function gate(msg) {
   stop();
   app.innerHTML = `
     <div style="max-width:440px;margin:48px auto" class="stack">
-      <div style="max-width:120px">${bottleSvg("?", "")}</div>
+      <div class="bar"></div>
       <h1 class="title big">향 맞히기 게임</h1>
       <p class="lead">교사용 화면입니다.</p>
       <div class="sheet stack">
@@ -88,7 +88,7 @@ function gate(msg) {
 function setup(msg) {
   stop();
   const sel = (i) => `<div>
-    <div style="max-width:84px;margin:0 auto">${bottleSvg(i + 1, "")}</div>
+    <div>${bottleSvg(i + 1, "")}</div>
     <select class="input" id="s${i}" aria-label="${i + 1}번 병의 향료" style="margin-top:8px;padding:8px">${SCENTS.map((s) => `<option ${s === DEFAULT_PICK[i] ? "selected" : ""}>${s}</option>`).join("")}</select></div>`;
   app.innerHTML = `
     <div class="stack" style="max-width:780px;margin:0 auto">
@@ -142,7 +142,7 @@ async function pull() {
 function render() {
   const url = location.origin + "/game.html?code=" + code;
   app.innerHTML = `
-    <div class="sheet row between wrapx" style="gap:20px">
+    <div class="row between wrapx" style="gap:20px">
       <div class="row" style="gap:22px">
         <div id="qr" style="width:112px;height:112px;flex:none"></div>
         <div>
@@ -232,13 +232,13 @@ function rank() {
   return `
     <div class="cols">
       <div class="sheet"><div class="colhead">설명을 가장 잘한 다섯 명</div>
-        ${board.top.map((p, i) => `<div class="rank ${i === 0 ? "first" : ""}"><div class="n">${i + 1}</div>
+        ${board.top.map((p, i) => `<div class="rank"><div class="n">0${i + 1}</div>
           <div><div class="nm">${esc(p.nickname)}</div><div class="note">${esc(p.team)} 모둠, ${p.solved}병 맞힘</div></div>
           <div class="pt">${p.score}점</div></div>`).join("") || `<p class="note">아직 점수를 얻은 학생이 없습니다.</p>`}
         <p class="note" style="margin-top:14px">한 번에 맞히면 3점, 두 번째 2점, 세 번째 1점입니다. 15점이 만점입니다.</p>
       </div>
       <div class="sheet"><div class="colhead">모둠 점수 <span class="n">한 사람 평균</span></div>
-        ${board.teamScores.map((t, i) => `<div class="rank ${i === 0 && t.average > 0 ? "first" : ""}"><div class="n">${i + 1}</div>
+        ${board.teamScores.map((t, i) => `<div class="rank"><div class="n">0${i + 1}</div>
           <div><div class="nm">${esc(t.team)}</div><div class="note">${t.members}명 참여, 합계 ${t.total}점</div></div>
           <div class="pt">${t.average}점</div></div>`).join("")}
       </div>
@@ -323,7 +323,6 @@ function slides() {
   return `
     <div class="cols">
       <div class="sheet stack">
-        <div style="max-width:300px"><div class="shelf">${[1, 2, 3, 4, 5].map((n) => `<div style="padding:6px 4px 0">${bottleSvg(n, "")}</div>`).join("")}</div></div>
         <h2 style="font-size:30px">조향사 수업 PPT</h2>
         <p class="lead" style="margin-top:0">1차시 45분 수업용 20장입니다. 누를 때마다 내용이 하나씩 나타납니다.</p>
         <div><a class="btn" href="ppt.html" target="_blank">수업 PPT 열기</a></div>

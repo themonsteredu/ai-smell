@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="game.css">
 </head>
 <body>
-<div class="wrap" id="app"></div>
+<div class="wrap"><div class="brand"><b>MOAKIT</b><span>학교로 찾아가는 진로체험</span></div><div id="app"></div></div>
 
 <script src="bottle.js"></script>
 <script>
@@ -78,8 +78,9 @@ function joinScreen(msg) {
   const preset = new URLSearchParams(location.search).get("code") || "";
   app.innerHTML = `
     <div class="stack">
-      <div style="max-width:300px"><div class="shelf">${[1, 2, 3, 4, 5].map(() => `<div style="padding:6px 4px 0">${bottleSvg("?", "")}</div>`).join("")}</div></div>
       <div>
+        <p class="note" style="font-weight:600;color:var(--teal)">조향사 진로체험</p>
+        <div class="bar" style="margin-top:10px"></div>
         <h1 class="title big">AI는 이 향을<br>맞힐 수 있을까</h1>
         <p class="lead">AI는 냄새를 맡지 못합니다. 여러분이 쓴 설명만 읽고 병 속의 향을 맞혀야 합니다.</p>
       </div>
@@ -160,7 +161,7 @@ function home() {
         <p>향을 바꿀 때는 옷소매 냄새를 한 번 맡아 코를 쉬게 합니다.</p>
         <p class="note">한 번에 맞히면 3점, 두 번째 2점, 세 번째 1점입니다.</p>
       </div>
-      <div class="sheet row between wrapx">
+      <div class="sheet tint row between wrapx">
         <p style="font-weight:600">조향사는 실제로 어떤 일을 할까요</p>
         <a class="btn line small" href="job.html">조향사라는 직업 보기</a>
       </div>
@@ -186,7 +187,7 @@ function scentScreen(msg) {
     <div class="strip ${x.correct ? "hit" : "miss"}">
       <div class="row between">
         <span class="note">${x.attempt_no}번째 도전</span>
-        <span class="stamp ${x.correct ? "hit" : "miss"}">${x.correct ? "맞힘 +" + POINTS[x.attempt_no - 1] : "못 맞힘"}</span>
+        <span class="stamp ${x.correct ? "hit" : "miss"}">${x.correct ? "맞힘 +" + POINTS[x.attempt_no - 1] + "점" : "못 맞힘"}</span>
       </div>
       <p class="said" style="margin-top:8px">${esc(x.description)}</p>
       <div class="ai">
