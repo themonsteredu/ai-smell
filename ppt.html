@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>조향사 · 수업 PPT</title>
+<link rel="stylesheet" href="game.css">
+<style>
+/* 수업 PPT: 16:9 무대를 화면 크기에 맞춰 키웁니다. 방향키나 클릭으로 넘깁니다. */
+html,body{height:100%;overflow:hidden;background:#151412}
+#stagewrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{width:1280px;height:720px;position:relative;transform-origin:center;background:var(--bench);overflow:hidden;flex:none}
+.sl{position:absolute;inset:0;padding:64px 80px 70px;display:none;flex-direction:column;justify-content:center}
+.sl.on{display:flex;animation:slidein .45s ease both}
+@keyframes slidein{from{opacity:0;transform:scale(.985)}to{opacity:1;transform:none}}
+.sl h1{font-size:120px;line-height:1.05}
+.sl h2{font-size:58px;margin-bottom:26px}
+.sl .sub{font-size:32px;font-weight:600;color:var(--amber-d)}
+.sl p,.sl li{font-size:32px;line-height:1.6}
+.sl .small{font-size:22px;color:var(--mute)}
+.sl ul{margin:0;padding:0;list-style:none}
+.sl ul li{padding:9px 0 9px 34px;position:relative}
+.sl ul li::before{content:"";position:absolute;left:4px;top:28px;width:14px;height:14px;border-radius:50%;background:var(--amber)}
+.sec{position:absolute;left:80px;top:30px;font-size:19px;font-weight:600;color:var(--mute)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.card{background:var(--paper);border:2px solid var(--ink);border-radius:6px;box-shadow:6px 6px 0 rgba(31,29,26,.14);padding:26px 28px}
+.card h3{font-size:40px;margin-bottom:10px}
+.card p{font-size:29px}
+.dark{background:var(--ink);color:var(--paper)}
+.dark .sub{color:var(--amber-l)}
+.dark .small{color:#b9beb9}
+
+/* 한 번 누를 때마다 하나씩 나타나는 요소 */
+.f{opacity:0;transform:translateY(18px);transition:opacity .45s ease,transform .45s ease}
+.f.on{opacity:1;transform:none}
+.f.pop{transform:scale(.6)} .f.pop.on{transform:none;transition:opacity .25s,transform .45s cubic-bezier(.2,1.5,.4,1)}
+.f.left{transform:translateX(-40px)} .f.left.on{transform:none}
+.f.wipe{transform:none;clip-path:inset(0 100% 0 0);opacity:1;transition:clip-path .7s ease} .f.wipe.on{clip-path:inset(0 0 0 0)}
+.strike{position:relative;display:inline-block}
+.strike::after{content:"";position:absolute;left:-6px;right:-6px;top:52%;height:6px;background:var(--brick);transform:scaleX(0);transform-origin:left;transition:transform .5s ease .3s}
+.f.on .strike::after,.strike.f.on::after{transform:scaleX(1)}
+
+/* 병이 선반 위로 올라오는 움직임 */
+.rise>*{animation:rise .7s cubic-bezier(.2,1.2,.4,1) both}
+.rise>*:nth-child(2){animation-delay:.12s}.rise>*:nth-child(3){animation-delay:.24s}.rise>*:nth-child(4){animation-delay:.36s}.rise>*:nth-child(5){animation-delay:.48s}
+@keyframes rise{from{transform:translateY(120px);opacity:0}to{transform:none;opacity:1}}
+.bshelf{display:flex;gap:18px;align-items:flex-end;border-bottom:8px solid var(--ink);padding:0 12px}
+.dark .bshelf{border-bottom-color:var(--paper)}
+.bshelf>div{width:110px}
+.dark .bottle-svg .cap{fill:#000}
+
+/* 일의 순서 */
+.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;position:relative;margin-top:10px}
+.flow .st{background:var(--paper);border:2px solid var(--ink);border-radius:6px;padding:18px 16px 20px;min-height:250px}
+.flow .no{font-weight:800;font-size:54px;line-height:1;color:var(--amber)}
+.flow b{display:block;font-size:27px;font-weight:800;margin:10px 0 8px;line-height:1.3}
+.flow span{font-size:22px;line-height:1.5;color:var(--mute);display:block}
+.path{display:flex;align-items:center;gap:0;margin-top:14px}
+.path .node{background:var(--paper);border:2px solid var(--ink);border-radius:999px;padding:16px 26px;font-size:26px;font-weight:600;white-space:nowrap}
+.path .node.end{background:var(--amber);color:#fff;border-color:var(--amber-d)}
+.path .arrow{flex:1;height:4px;background:var(--ink);position:relative;min-width:30px}
+.path .arrow::after{content:"";position:absolute;right:-2px;top:-8px;border-left:14px solid var(--ink);border-top:10px solid transparent;border-bottom:10px solid transparent}
+.tagrow{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px}
+.tag2{background:var(--paper);border:2px solid var(--ink);border-radius:999px;padding:14px 30px;font-size:36px;font-weight:600}
+.big{font-weight:800;font-size:150px;line-height:1;color:var(--amber)}
+.quote{font-size:44px;font-weight:800;line-height:1.35}
+.bubble{background:var(--paper);border:2px solid var(--ink);border-radius:18px;padding:18px 24px;font-size:28px;position:relative}
+.bubble::after{content:"";position:absolute;left:-16px;top:34px;border-right:16px solid var(--ink);border-top:10px solid transparent;border-bottom:10px solid transparent}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.vs .strip .said{font-size:30px}
+.pair{display:grid;grid-template-columns:1fr 70px 1fr;align-items:center;gap:10px;margin:12px 0}
+.pair div{background:var(--paper);border:2px solid var(--ink);border-radius:6px;padding:14px 20px;font-size:26px}
+.pair div:last-child{background:var(--amber-l)}
+.pair i{height:4px;background:var(--ink);display:block}
+#timer{font-weight:800;font-size:150px;line-height:1;font-variant-numeric:tabular-nums}
+.video{max-width:900px}
+
+/* 아래 조작 줄 */
+#bar{position:fixed;left:0;right:0;bottom:0;height:5px;background:#333}
+#bar i{display:block;height:100%;background:var(--amber);width:0;transition:width .3s}
+#ctl{position:fixed;right:14px;bottom:14px;display:flex;gap:8px;opacity:.25;transition:opacity .2s}
+#ctl:hover,#ctl:focus-within{opacity:1}
+#ctl button,#ctl span{background:#2b2926;color:#f2efe8;border:1px solid #55514b;border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer}
+#ctl span{cursor:default}
+#gate{position:fixed;inset:0;background:var(--bench);display:flex;align-items:center;justify-content:center;z-index:5}
+@media(prefers-reduced-motion:reduce){.f,.f.on,.sl.on,.rise>*{transition:none;animation:none}}
+</style>
+</head>
+<body>
+<div id="stagewrap"><div id="stage"></div></div>
+<div id="bar"><i></i></div>
+<div id="ctl">
+  <span id="pg"></span>
+  <button id="prev" aria-label="이전">이전</button>
+  <button id="next" aria-label="다음">다음</button>
+  <button id="full">전체 화면</button>
+</div>
+<div id="gate" class="hidden"></div>
+
+<script src="bottle.js"></script>
+<script src="career.js"></script>
+<script>
+/* ══════════════════════════════════════════════════════════════
+   조향사 진로직업 수업 PPT (1차시 45분)
+   슬라이드 내용은 아래 SLIDES 에 있습니다. class="f" 가 붙은 요소는
+   한 번 누를 때마다 하나씩 나타납니다.
+   조작: 오른쪽 방향키·스페이스·화면 클릭 = 다음 / 왼쪽 방향키 = 이전 / F = 전체 화면
+   ══════════════════════════════════════════════════════════════ */
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const B = (label, state) => `<div>${bottleSvg(label, state || "")}</div>`;
+const code = (() => { try { return sessionStorage.getItem("smell_teacher_code") || ""; } catch (e) { return ""; } })();
+
+// 코가 없는 AI 로봇 얼굴
+const ROBOT = `<svg viewBox="0 0 200 200" width="220" aria-hidden="true">
+  <line x1="100" y1="14" x2="100" y2="44" stroke="#1f1d1a" stroke-width="6"/><circle cx="100" cy="12" r="10" fill="#b4671a"/>
+  <rect x="24" y="44" width="152" height="130" rx="26" fill="#fdfcf8" stroke="#1f1d1a" stroke-width="6"/>
+  <circle cx="70" cy="98" r="14" fill="#1f1d1a"/><circle cx="130" cy="98" r="14" fill="#1f1d1a"/>
+  <path d="M74 140q26 16 52 0" fill="none" stroke="#1f1d1a" stroke-width="6" stroke-linecap="round"/>
+</svg>`;
+
+const SLIDES = [
+  // ───────── 1. 표지 ─────────
+  { dark: true, html: `
+    <div class="bshelf rise" style="width:max-content;margin-bottom:34px">${[1, 2, 3, 4, 5].map((n) => B(n)).join("")}</div>
+    <h1>조향사</h1>
+    <p class="sub" style="margin-top:14px">향을 만드는 사람</p>
+    <p class="small" style="margin-top:26px">MOAKIT 학교로 찾아가는 진로체험</p>` },
+
+  // ───────── 2. 생활 속 향 ─────────
+  { sec: "직업 알아보기", html: `
+    <h2>오늘 아침, 어떤 향을 만났나요</h2>
+    <div class="tagrow">
+      ${["샴푸", "치약", "비누", "섬유유연제", "로션", "방향제", "껌", "딸기 우유"].map((t) => `<span class="tag2 f pop">${t}</span>`).join("")}
+    </div>
+    <p class="f" style="margin-top:40px;font-weight:800;font-size:44px">이 향은 누가 만들었을까요</p>` },
+
+  // ───────── 3. 조향사란 ─────────
+  { sec: "직업 알아보기", html: `
+    <h2>조향사</h2>
+    <p>향료를 섞어 새로운 향을 만들거나, 제품에 어울리는 향을 입히는 사람입니다.</p>
+    <div class="two" style="margin-top:30px">
+      <div class="card f left"><h3>퍼퓨머</h3><p>향수, 화장품, 샴푸, 세제, 방향제의 향을 만듭니다.</p></div>
+      <div class="card f left"><h3>플레이버리스트</h3><p>과자, 음료, 아이스크림 같은 식품의 향을 만듭니다.</p></div>
+    </div>` },
+
+  // ───────── 4. 영상 ─────────
+  { sec: "직업 알아보기", video: true, html: `
+    <h2 style="font-size:40px;margin-bottom:14px">영상으로 만나는 조향사</h2>
+    <div id="vbox"></div>` },
+
+  // ───────── 5. 일의 순서 ─────────
+  { sec: "직업 알아보기", html: `
+    <h2>의뢰에서 완성까지</h2>
+    <div class="flow">
+      ${[["의뢰를 받습니다", "어떤 제품에, 누가 쓸 향인지 듣습니다."], ["향을 그립니다", "조건에 맞는 향을 머릿속으로 먼저 상상합니다."], ["원료와 비율을 정합니다", "수백 가지 향료에서 골라 처방전을 씁니다."], ["섞고 맡아 봅니다", "저울로 달아 섞고 제품에 입혀 확인합니다."], ["고치기를 되풀이합니다", "원하는 향이 나올 때까지 비율을 바꿉니다."]]
+        .map(([a, b], i) => `<div class="st f"><div class="no">${i + 1}</div><b>${a}</b><span>${b}</span></div>`).join("")}
+    </div>` },
+
+  // ───────── 6. 일하는 곳 ─────────
+  { sec: "직업 알아보기", html: `
+    <h2>어디에서 일할까</h2>
+    <div class="tagrow">
+      ${["향료 회사", "화장품 회사", "생활용품 회사", "식품 회사", "나만의 공방과 브랜드"].map((t) => `<span class="tag2 f pop">${t}</span>`).join("")}
+    </div>
+    <div class="f" style="margin-top:44px">
+      <p class="quote">"예술가와 과학자 사이에 있는 직업"</p>
+      <p class="small" style="margin-top:10px">세제와 섬유유연제의 향을 만드는 한 조향사의 말입니다. 향을 맡는 시간만큼 배합비를 계산하는 시간도 깁니다.</p>
+    </div>` },
+
+  // ───────── 7. 필요한 힘 ─────────
+  { sec: "직업 알아보기", html: `
+    <h2>어떤 힘이 필요할까</h2>
+    <div style="display:grid;grid-template-columns:330px 1fr;gap:40px;align-items:center">
+      <div class="f"><div class="big"><span data-count="100">0</span></div><p style="font-size:26px;font-weight:600">가지가 넘는 향을 구별하고 기억하는 훈련을 합니다.</p></div>
+      <ul>
+        <li class="f">향을 구별하고 기억하는 힘</li>
+        <li class="f"><b>향을 말로 옮기는 힘</b></li>
+        <li class="f">화학 지식</li>
+        <li class="f">고치고 다시 맡는 끈기</li>
+      </ul>
+    </div>` },
+
+  // ───────── 8. 되는 길 ─────────
+  { sec: "직업 알아보기", html: `
+    <h2>어떻게 될 수 있을까</h2>
+    <div class="path">
+      <div class="node f pop">화학, 화장품, 식품 공부</div><div class="arrow f wipe"></div>
+      <div class="node f pop">회사 연구원</div><div class="arrow f wipe"></div>
+      <div class="node f pop">향 훈련</div><div class="arrow f wipe"></div>
+      <div class="node end f pop">조향사</div>
+    </div>
+    <ul style="margin-top:40px">
+      <li class="f">조향을 가르치는 전문 교육기관에서 배우는 길도 있습니다.</li>
+      <li class="f">우리나라의 조향사 자격증은 국가자격이 아닌 민간자격입니다.</li>
+    </ul>` },
+
+  // ───────── 9. 체험 안내 ─────────
+  { dark: true, html: `
+    <p class="sub">오늘은 조향사의 훈련을 해 봅니다</p>
+    <h1 style="font-size:104px;margin-top:16px">향을 말로<br>옮기기</h1>` },
+
+  // ───────── 10. 게임 소개 ─────────
+  { sec: "직업 체험", html: `
+    <h2>AI는 이 향을 맞힐 수 있을까</h2>
+    <div style="display:grid;grid-template-columns:240px 1fr;gap:36px;align-items:center">
+      <div>${ROBOT}</div>
+      <div>
+        <div class="bubble f left">저는 냄새를 맡지 못합니다.</div>
+        <div class="bubble f left" style="margin-top:16px">여러분이 쓴 설명만 읽을 수 있어요.</div>
+        <div class="bubble f left" style="margin-top:16px">그 설명으로 열네 가지 향료 가운데 하나를 고르겠습니다.</div>
+      </div>
+    </div>` },
+
+  // ───────── 11. 규칙 ─────────
+  { sec: "직업 체험", html: `
+    <h2>규칙</h2>
+    <ul>
+      <li class="f">향료 이름은 쓰지 않습니다. <span class="strike">레몬 냄새가 나요</span></li>
+      <li class="f">다른 것에 빗대는 것은 좋습니다. <b style="color:var(--leaf)">노란 사탕처럼 시고 상큼해요</b></li>
+      <li class="f">병마다 세 번까지 도전합니다.</li>
+      <li class="f">한 번에 맞히면 3점, 두 번째 2점, 세 번째 1점입니다.</li>
+    </ul>` },
+
+  // ───────── 12. 맡는 방법 ─────────
+  { sec: "직업 체험", html: `
+    <h2>조향사처럼 맡기</h2>
+    <div class="two" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="card f"><h3>시향지로</h3><p>병에 코를 대지 않고, 시향지에 묻혀서 맡습니다.</p></div>
+      <div class="card f"><h3>코 쉬기</h3><p>향을 바꿀 때는 옷소매 냄새를 한 번 맡습니다.</p></div>
+      <div class="card f"><h3>손 씻기</h3><p>원액이 손에 묻으면 바로 씻습니다.</p></div>
+    </div>` },
+
+  // ───────── 13. 연습 한 판 ─────────
+  { sec: "직업 체험", html: `
+    <h2>연습 한 판</h2>
+    <p>연습용 향을 돌려 맡고, 떠오르는 말을 불러 주세요.</p>
+    <div class="vs" style="margin-top:24px">
+      <div class="strip miss f"><p class="small">이렇게 쓰면</p><p class="said">좋은 냄새가 나요</p></div>
+      <div class="strip hit f"><p class="small">이렇게 쓰면</p><p class="said">빵집에서 나는 달고 포근한 냄새예요</p></div>
+    </div>
+    <p class="f" style="margin-top:26px">AI의 답이 어떻게 달라질까요. <a class="btn small" href="teacher.html?tab=practice" target="_blank">연습 화면 열기</a></p>` },
+
+  // ───────── 14. 게임 시작 ─────────
+  { sec: "직업 체험", html: `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center">
+      <div>
+        <h2>게임을 시작합니다</h2>
+        <p>주소창에 아래 주소를 넣고 수업 코드를 입력합니다.</p>
+        <p style="font-weight:800;margin-top:10px">${esc(location.host)}/game.html</p>
+        <p class="small" style="margin-top:22px">수업 코드</p>
+        <div style="font-weight:800;font-size:120px;line-height:1;letter-spacing:.06em">${esc(code || "----")}</div>
+      </div>
+      <div class="card" style="text-align:center">
+        <p class="small">남은 시간</p>
+        <div id="timer">15:00</div>
+        <div class="row" style="justify-content:center;margin-top:16px;gap:10px">
+          <button class="btn small" id="tgo">시작</button>
+          <button class="btn line small" id="tplus">1분 더</button>
+          <button class="btn line small" id="treset">처음으로</button>
+        </div>
+      </div>
+    </div>` },
+
+  // ───────── 15. 함께 살펴보기 ─────────
+  { sec: "직업 체험", html: `
+    <h2>함께 살펴보기</h2>
+    <p>AI가 맞힌 설명과 못 맞힌 설명은 무엇이 달랐을까요.</p>
+    <ul style="margin-top:16px">
+      <li class="f">무엇에 빗대어 썼나요.</li>
+      <li class="f">느낌과 세기를 함께 썼나요.</li>
+      <li class="f">나라면 어떻게 고쳐 쓸까요.</li>
+    </ul>
+    <p class="f" style="margin-top:22px"><a class="btn small" href="teacher.html?tab=notes" target="_blank">설명 모음 열기</a> <a class="btn line small" href="teacher.html?tab=rank" target="_blank">점수판 열기</a></p>` },
+
+  // ───────── 16. 알게 된 것 ─────────
+  { dark: true, html: `
+    <p class="sub">알게 된 것</p>
+    <h1 style="font-size:92px;margin:16px 0 30px">AI는 세상을<br>말로만 압니다</h1>
+    <p class="f">그래서 자세히 말할수록 잘 알아듣습니다.</p>
+    <p class="f">AI의 답이 맞는지는 사람의 코가 확인해야 합니다.</p>` },
+
+  // ───────── 17. 오늘 한 일과 조향사의 일 ─────────
+  { sec: "돌아보기", html: `
+    <h2>오늘 한 일은 조향사의 일</h2>
+    <div class="pair f"><div>향을 맡고 서로 구별했다</div><i></i><div>100가지가 넘는 향을 구별하는 훈련</div></div>
+    <div class="pair f"><div>향을 말로 설명했다</div><i></i><div>의뢰인과 향을 말로 주고받기</div></div>
+    <div class="pair f"><div>틀리면 고쳐서 다시 보냈다</div><i></i><div>원하는 향이 나올 때까지 고치기</div></div>` },
+
+  // ───────── 18. 나와 조향사 ─────────
+  { sec: "돌아보기", html: `
+    <h2>나와 조향사</h2>
+    <ul>
+      <li class="f">오늘 가장 재미있던 순간은 언제였나요.</li>
+      <li class="f">맡는 일, 말로 설명하는 일, 비율을 계산하는 일 가운데 나는 어느 쪽이 잘 맞을까요.</li>
+      <li class="f">조향사를 만난다면 무엇을 물어보고 싶나요.</li>
+    </ul>` },
+
+  // ───────── 19. 다음 시간 ─────────
+  { sec: "다음 시간", html: `
+    <h2>이제 의뢰받은 조향사가 됩니다</h2>
+    <p>우리 모둠이 맡은 곳에 필요한 향을 설계하고 직접 만듭니다.</p>
+    <div class="tagrow" style="margin-top:26px">
+      ${["도서관", "보건실", "교실", "휴게실", "화장실"].map((t) => `<span class="tag2 f pop">${t}</span>`).join("")}
+    </div>
+    <ul style="margin-top:30px">
+      <li class="f">그곳에서는 지금 어떤 냄새가 나나요.</li>
+      <li class="f">들어온 사람이 어떤 기분이 되면 좋을까요.</li>
+    </ul>` },
+
+  // ───────── 20. 끝 ─────────
+  { dark: true, html: `
+    <div class="bshelf rise" style="width:max-content;margin-bottom:34px">${[1, 2, 3, 4, 5].map((n) => B(n, "hit")).join("")}</div>
+    <h1 style="font-size:96px">수고했습니다</h1>
+    <p class="sub" style="margin-top:14px">오늘 여러분은 조향사의 코와 말을 써 보았습니다.</p>` },
+];
+
+/* ───────── 무대 만들기 ───────── */
+const stage = document.getElementById("stage");
+stage.innerHTML = SLIDES.map((s, i) => `<section class="sl ${s.dark ? "dark" : ""}" data-i="${i}">${s.sec ? `<div class="sec">${s.sec}</div>` : ""}${s.html}</section>`).join("");
+const els = [...stage.querySelectorAll(".sl")];
+let cur = 0, step = 0, vsel = 0;
+
+function fit() {
+  const k = Math.min(innerWidth / 1280, innerHeight / 720);
+  stage.style.transform = `scale(${k})`;
+}
+addEventListener("resize", fit); fit();
+
+function frags(i) { return [...els[i].querySelectorAll(".f")]; }
+function show(i, st) {
+  cur = Math.max(0, Math.min(SLIDES.length - 1, i));
+  const fr = frags(cur);
+  step = Math.max(0, Math.min(fr.length, st));
+  els.forEach((e, k) => e.classList.toggle("on", k === cur));
+  fr.forEach((e, k) => {
+    const was = e.classList.contains("on");
+    e.classList.toggle("on", k < step);
+    if (!was && k < step) countUp(e);
+  });
+  document.querySelector("#bar i").style.width = ((cur + (fr.length ? step / fr.length : 1)) / SLIDES.length * 100) + "%";
+  document.getElementById("pg").textContent = (cur + 1) + " / " + SLIDES.length;
+  if (SLIDES[cur].video) drawVideo(); else document.getElementById("vbox").innerHTML = "";
+  try { history.replaceState(null, "", "#" + (cur + 1)); } catch (e) {}
+}
+function next() { if (step < frags(cur).length) show(cur, step + 1); else if (cur < SLIDES.length - 1) show(cur + 1, 0); }
+function prev() { if (step > 0) show(cur, step - 1); else if (cur > 0) show(cur - 1, frags(cur - 1).length); }
+
+function countUp(e) {
+  const c = e.querySelector("[data-count]"); if (!c) return;
+  const to = Number(c.dataset.count), t0 = performance.now();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { c.textContent = to; return; }
+  (function tick(t) { const p = Math.min(1, (t - t0) / 900); c.textContent = Math.round(to * p); if (p < 1) requestAnimationFrame(tick); })(t0);
+}
+
+function drawVideo() {
+  const box = document.getElementById("vbox");
+  if (box.dataset.v === String(vsel) && box.innerHTML) return;
+  const v = CAREER_VIDEOS[vsel];
+  box.dataset.v = String(vsel);
+  box.innerHTML = `${videoFrame(v)}
+    <div class="chips" style="margin-top:12px">${CAREER_VIDEOS.map((x, k) => `<button class="chip ${k === vsel ? "on" : ""}" data-v="${k}">${esc(x.title)}</button>`).join("")}</div>
+    <p class="small" style="margin-top:6px">${esc(v.by)}. 영상이 보이지 않으면 <a href="${videoLink(v)}" target="_blank" rel="noopener">유튜브에서 열기</a></p>`;
+  box.querySelectorAll("[data-v]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); vsel = Number(b.dataset.v); box.innerHTML = ""; drawVideo(); });
+}
+
+/* ───────── 타이머 ───────── */
+let left = 15 * 60, tick = null;
+const tEl = document.getElementById("timer");
+function paintT() { tEl.textContent = String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0"); tEl.style.color = left <= 60 ? "var(--brick)" : ""; }
+document.getElementById("tgo").onclick = (e) => {
+  if (tick) { clearInterval(tick); tick = null; e.target.textContent = "시작"; return; }
+  e.target.textContent = "멈춤";
+  tick = setInterval(() => { left = Math.max(0, left - 1); paintT(); if (!left) { clearInterval(tick); tick = null; e.target.textContent = "시작"; } }, 1000);
+};
+document.getElementById("tplus").onclick = () => { left += 60; paintT(); };
+document.getElementById("treset").onclick = () => { left = 15 * 60; paintT(); };
+
+/* ───────── 조작 ───────── */
+addEventListener("keydown", (e) => {
+  if (!document.getElementById("gate").classList.contains("hidden")) return;
+  if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); next(); }
+  if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); prev(); }
+  if (e.key === "f" || e.key === "F") full();
+  if (e.key === "Home") show(0, 0);
+});
+stage.addEventListener("click", (e) => { if (!e.target.closest("a,button,iframe,.video,.chips")) next(); });
+document.getElementById("next").onclick = next;
+document.getElementById("prev").onclick = prev;
+function full() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
+document.getElementById("full").onclick = full;
+
+/* ───────── 교사 비밀번호 확인 ───────── */
+async function check(pass) {
+  try {
+    const r = await fetch("/api/game", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "board", pass, code: "0000" }) });
+    return (await r.json()).error !== "BAD_PASS";
+  } catch (e) { return false; }
+}
+function begin() {
+  const q = new URLSearchParams(location.search);
+  const h = Number((location.hash || "").slice(1)) || Number(q.get("s")) || 1;
+  show(h - 1, q.get("all") ? 99 : 0);
+}
+(async function start() {
+  let pass = ""; try { pass = sessionStorage.getItem("smell_teacher_pass") || ""; } catch (e) {}
+  if (pass && await check(pass)) return begin();
+  const g = document.getElementById("gate");
+  g.classList.remove("hidden");
+  g.innerHTML = `<div class="sheet stack" style="width:380px"><h2>수업 PPT</h2>
+    <div><label class="f" for="pw">비밀번호</label><input class="input" id="pw" type="password" inputmode="numeric" autocomplete="off"></div>
+    <div class="msg hidden" id="gm">비밀번호가 맞지 않습니다.</div>
+    <button class="btn block" id="gin">열기</button></div>`;
+  const go = async () => {
+    const v = document.getElementById("pw").value.trim();
+    if (await check(v)) { try { sessionStorage.setItem("smell_teacher_pass", v); } catch (e) {} g.classList.add("hidden"); begin(); }
+    else document.getElementById("gm").classList.remove("hidden");
+  };
+  document.getElementById("gin").onclick = go;
+  document.getElementById("pw").addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+})();
+</script>
+</body>
+</html>
