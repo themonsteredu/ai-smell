@@ -9,6 +9,7 @@
 <body>
 <div class="wrap" id="app"></div>
 
+<script src="bottle.js"></script>
 <script>
 const app = document.getElementById("app");
 const KEY = "smell_game_v1";
@@ -18,12 +19,20 @@ let me = null;            // {code, nickname, token, team}
 let attempts = [];        // 내 도전 기록
 let cur = null;           // 지금 보고 있는 향 번호
 let draft = {};           // 향마다 쓰던 글
-let last = null;          // 방금 받은 AI 결과
+
+// 낱말 도우미: 누르면 글에 들어갑니다. 낱말만 늘어놓으면 AI가 잘 못 맞히니 문장으로 이어 쓰게 됩니다.
+const WORDS = [
+  ["닮은 것", ["과일", "꽃", "풀", "나무", "사탕", "비누", "약"]],
+  ["느낌", ["시원하다", "따뜻하다", "가볍다", "묵직하다", "톡 쏜다", "부드럽다"]],
+  ["맛", ["달다", "시다", "쓰다", "맵다"]],
+  ["세기", ["은은하다", "진하다", "코를 찌른다"]],
+  ["떠오르는 곳", ["숲", "욕실", "부엌", "빵집", "병원"]],
+];
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 function load() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(me)); } catch (e) {} }
-function forget() { try { localStorage.removeItem(KEY); } catch (e) {} me = null; attempts = []; cur = null; draft = {}; last = null; }
+function forget() { try { localStorage.removeItem(KEY); } catch (e) {} me = null; attempts = []; cur = null; draft = {}; }
 
 async function api(action, data) {
   try {
@@ -69,12 +78,12 @@ function joinScreen(msg) {
   const preset = new URLSearchParams(location.search).get("code") || "";
   app.innerHTML = `
     <div class="stack">
+      <div style="max-width:300px"><div class="shelf">${[1, 2, 3, 4, 5].map(() => `<div style="padding:6px 4px 0">${bottleSvg("?", "")}</div>`).join("")}</div></div>
       <div>
-        <div class="eyebrow">조향사 진로체험</div>
-        <h1 style="font-size:30px;margin-top:8px">AI는 이 향을<br>맞힐 수 있을까</h1>
-        <p class="lead">AI는 냄새를 맡지 못합니다. 여러분이 쓴 설명만 읽고 어떤 향인지 맞혀야 합니다.</p>
+        <h1 class="title big">AI는 이 향을<br>맞힐 수 있을까</h1>
+        <p class="lead">AI는 냄새를 맡지 못합니다. 여러분이 쓴 설명만 읽고 병 속의 향을 맞혀야 합니다.</p>
       </div>
-      <div class="card stack">
+      <div class="sheet stack">
         <div>
           <label class="f" for="code">수업 코드</label>
           <input class="input" id="code" inputmode="numeric" maxlength="4" placeholder="선생님 화면의 숫자 4자리" value="${esc(joinCode || preset)}">
@@ -122,74 +131,84 @@ function showJoinMsg(t) { const m = document.getElementById("jmsg"); m.textConte
 
 /* ───────── 향 고르기 화면 ───────── */
 function home() {
-  cur = null; last = null;
+  cur = null;
   const done = [1, 2, 3, 4, 5].every((n) => ["hit", "out"].includes(statusOf(n)));
+  const label = (n) => {
+    const s = statusOf(n), a = of(n);
+    return s === "hit" ? `맞힘 +${pointOf(n)}점` : s === "out" ? "도전 끝" : s === "going" ? `${a.length}번 도전` : "아직";
+  };
+  const state = (n) => ({ hit: "hit", out: "out" }[statusOf(n)] || "");
   app.innerHTML = `
     <div class="stack">
-      <div class="row between">
+      <div class="row between" style="align-items:flex-end">
         <div>
-          <div class="eyebrow">${esc(me.team)} 모둠</div>
-          <h1 style="font-size:24px;margin-top:4px">${esc(me.nickname)}</h1>
+          <p class="note">${esc(me.team)} 모둠</p>
+          <h1 class="title">${esc(me.nickname)}</h1>
         </div>
-        <div style="text-align:right"><div class="score">${total()}<small> / 15점</small></div></div>
+        <div class="points">${total()}<small> / 15점</small></div>
       </div>
-      <div class="card stack">
-        <h2 style="font-size:18px">맡아 볼 향을 고르세요</h2>
-        <div class="bottles">${[1, 2, 3, 4, 5].map(bottle).join("")}</div>
-        <p class="note">한 번에 맞히면 3점, 두 번째 2점, 세 번째 1점입니다. 향마다 세 번까지 도전할 수 있어요.</p>
+      <div>
+        <h2 style="font-size:19px">맡아 볼 병을 고르세요</h2>
+        <div class="shelf">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="pick" data-no="${n}" aria-label="${n}번 향, ${label(n)}">${bottleSvg(n, state(n))}</button>`).join("")}</div>
+        <div class="tags">${[1, 2, 3, 4, 5].map((n) => `<span class="${statusOf(n) === "hit" ? "hit" : ""}">${label(n)}</span>`).join("")}</div>
       </div>
-      <div class="card stack">
-        <h2 style="font-size:18px">약속</h2>
-        <p class="note">향료 이름은 쓰지 않습니다. 이름을 쓰면 AI에게 보내지지 않아요.</p>
-        <p class="note">병에 코를 대지 말고 시향지에 묻혀서 맡습니다.</p>
-        <p class="note">향을 바꿀 때는 옷소매 냄새를 한 번 맡아 코를 쉬게 합니다.</p>
+      <div class="sheet stack">
+        <h2>약속</h2>
+        <p>향료 이름은 쓰지 않습니다. 이름을 쓰면 AI에게 보내지지 않아요.</p>
+        <p>귤, 치약, 숲처럼 다른 것에 빗대어 쓰는 것은 얼마든지 좋습니다.</p>
+        <p>병에 코를 대지 말고 시향지에 묻혀서 맡습니다.</p>
+        <p>향을 바꿀 때는 옷소매 냄새를 한 번 맡아 코를 쉬게 합니다.</p>
+        <p class="note">한 번에 맞히면 3점, 두 번째 2점, 세 번째 1점입니다.</p>
       </div>
-      ${done ? `<div class="card stack">
-        <h2 style="font-size:18px">다섯 가지 향을 모두 마쳤어요</h2>
-        <p class="note">선생님 화면에서 친구들의 설명을 함께 살펴봅니다.</p>
-        <a class="btn ghost block" href="index.html">추가 활동: 마음의 향기 타로</a>
+      ${done ? `<div class="sheet stack">
+        <h2>다섯 병을 모두 마쳤어요</h2>
+        <p>선생님 화면에서 친구들의 설명을 함께 살펴봅니다.</p>
+        <a class="btn line block" href="index.html">추가 활동: 마음의 향기 타로</a>
       </div>` : ""}
-      <button class="btn ghost small" id="leave" style="align-self:flex-start">다른 별명으로 다시 들어가기</button>
+      <div><button class="btn line small" id="leave">다른 별명으로 다시 들어가기</button></div>
     </div>`;
-  document.querySelectorAll(".bottle").forEach((b) => b.onclick = () => openScent(Number(b.dataset.no)));
+  document.querySelectorAll(".pick").forEach((b) => b.onclick = () => openScent(Number(b.dataset.no)));
   document.getElementById("leave").onclick = () => {
     if (confirm("지금 별명에서 나갈까요? 점수는 이 별명에 남아 있습니다.")) { forget(); joinTeams = null; joinScreen(); }
   };
 }
-function bottle(n) {
-  const s = statusOf(n), a = of(n);
-  const label = s === "hit" ? `맞힘 +${pointOf(n)}점` : s === "out" ? "도전 끝" : s === "going" ? `${a.length}번 도전함` : "아직 안 함";
-  return `<button type="button" class="bottle ${s === "hit" ? "hit" : s === "out" ? "out" : ""}" data-no="${n}" aria-label="${n}번 향, ${label}">
-    <span class="no">${n}</span><span class="st">${label}</span></button>`;
-}
 
 /* ───────── 향 설명 화면 ───────── */
-function openScent(n) { cur = n; last = null; scentScreen(); }
+function openScent(n) { cur = n; scentScreen(); }
 function scentScreen(msg) {
   const n = cur, a = of(n), s = statusOf(n);
   const left = MAX_TRY - a.length;
   const history = a.map((x) => `
-    <div class="result ${x.correct ? "hit" : "miss"}">
-      <div class="row between"><span class="tag ${x.correct ? "" : "red"}">${x.attempt_no}번째 도전</span>
-        <span class="big">${x.correct ? "맞혔어요 +" + POINTS[x.attempt_no - 1] + "점" : "못 맞혔어요"}</span></div>
-      <p class="quote" style="margin-top:12px">${esc(x.description)}</p>
-      <p style="margin-top:12px"><b>AI의 추측</b> ${x.correct ? "정답을 맞혔습니다." : esc(x.ai_guess || "고르지 못함")}</p>
-      ${x.ai_reason ? `<p class="note" style="margin-top:4px">AI의 이유: ${esc(x.ai_reason)}</p>` : ""}
+    <div class="strip ${x.correct ? "hit" : "miss"}">
+      <div class="row between">
+        <span class="note">${x.attempt_no}번째 도전</span>
+        <span class="stamp ${x.correct ? "hit" : "miss"}">${x.correct ? "맞힘 +" + POINTS[x.attempt_no - 1] : "못 맞힘"}</span>
+      </div>
+      <p class="said" style="margin-top:8px">${esc(x.description)}</p>
+      <div class="ai">
+        <p><b>AI의 답</b> ${x.correct ? "정답입니다." : esc(x.ai_guess || "고르지 못했어요")}</p>
+        ${x.ai_reason ? `<p style="margin-top:4px">${esc(x.ai_reason)}</p>` : ""}
+        ${x.ai_ask ? `<p class="ask">AI가 묻습니다: ${esc(x.ai_ask)}</p>` : ""}
+      </div>
     </div>`).join("");
 
   let form = "";
   if (s === "hit") {
-    form = `<div class="msg ok">이 향은 맞혔습니다. 다른 향에 도전해 보세요.</div>`;
+    form = `<div class="msg ok">이 병은 맞혔습니다. 다른 병에 도전해 보세요.</div>`;
   } else if (s === "out") {
     form = `<div class="msg">세 번 모두 썼어요. 정답은 선생님이 알려 주십니다.</div>`;
   } else {
     form = `
-      <div class="card stack">
-        <div class="row between"><label class="f" for="desc" style="margin:0">이 향을 AI에게 설명해 보세요</label>
-          <span class="tag amber">남은 기회 ${left}번</span></div>
+      <div class="sheet stack">
+        <div class="row between"><label class="f" for="desc" style="margin:0;font-size:17px">이 향을 AI에게 설명해 보세요</label>
+          <span class="note">남은 기회 ${left}번</span></div>
         <textarea class="input" id="desc" maxlength="200" placeholder="무엇과 닮았나요? 어떤 기분이 드나요? 세기는 어떤가요? 어디에서 맡아 본 것 같나요?">${esc(draft[n] || "")}</textarea>
         <div class="row between"><span class="note" id="cnt"></span>
           ${a.length ? `<span class="note">앞에서 쓴 글을 고쳐서 다시 보낼 수 있어요.</span>` : ""}</div>
+        <div>
+          <p class="note" style="margin-bottom:8px">말이 안 떠오르면 눌러서 넣고, 문장으로 이어 써 보세요.</p>
+          <dl class="words">${WORDS.map(([k, ws]) => `<dt>${k}</dt><dd>${ws.map((w) => `<button type="button" class="word">${w}</button>`).join("")}</dd>`).join("")}</dl>
+        </div>
         <div id="smsg" class="msg ${msg ? "" : "hidden"}">${esc(msg || "")}</div>
         <button class="btn block" id="send">AI에게 보내기</button>
       </div>`;
@@ -197,10 +216,13 @@ function scentScreen(msg) {
   app.innerHTML = `
     <div class="stack">
       <div class="row between">
-        <button class="btn ghost small" id="back">향 목록</button>
-        <div class="score" style="font-size:22px">${total()}<small> / 15점</small></div>
+        <button class="btn line small" id="back">병 고르기로</button>
+        <div class="points" style="font-size:26px">${total()}<small> / 15점</small></div>
       </div>
-      <h1 style="font-size:26px">${n}번 향</h1>
+      <div class="scenthead">
+        <div>${bottleSvg(n, { hit: "hit", out: "out" }[s] || "")}</div>
+        <h1 class="title" style="padding-bottom:6px">${n}번 향</h1>
+      </div>
       ${history}
       ${form}
     </div>`;
@@ -210,10 +232,16 @@ function scentScreen(msg) {
     const cnt = document.getElementById("cnt");
     const upd = () => { cnt.textContent = ta.value.trim().length + " / 200자"; };
     ta.addEventListener("input", upd); upd();
+    document.querySelectorAll(".word").forEach((b) => b.onclick = () => {
+      const v = ta.value;
+      ta.value = (v && !/\s$/.test(v) ? v + " " : v) + b.textContent + " ";
+      ta.value = ta.value.slice(0, 200);
+      upd(); ta.focus();
+    });
     document.getElementById("send").onclick = send;
-    if (a.length) ta.focus();
   }
-  window.scrollTo(0, document.body.scrollHeight);
+  if (a.length || msg) window.scrollTo(0, document.body.scrollHeight);
+  else window.scrollTo(0, 0);
 }
 function keep() { const ta = document.getElementById("desc"); if (ta && cur) draft[cur] = ta.value; }
 async function send() {

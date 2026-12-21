@@ -10,20 +10,28 @@
 <div class="wrap wide" id="app"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="bottle.js"></script>
 <script>
 const app = document.getElementById("app");
-const PKEY = "smell_teacher_pass", CKEY = "smell_teacher_code";
+const PKEY = "smell_teacher_pass", CKEY = "smell_teacher_code", RKEY = "smell_teacher_rate";
 const SCENTS = ["레몬", "자몽", "오렌지", "만다린", "민트", "유칼립투스", "로즈마리", "편백", "시더우드", "라벤더", "코튼", "로즈", "바닐라", "베르가못"];
 const DEFAULT_PICK = ["레몬", "오렌지", "민트", "라벤더", "편백"];
 const DEFAULT_TEAMS = "도서관, 보건실, 교실, 휴게실, 화장실";
 
-let pass = "", code = "", board = null, tab = "notes", scentNo = 1, slideNo = 0, timer = null;
-let coach = {};          // 향 번호별 코칭 글
+// 탭은 수업 진행 순서대로 놓았습니다.
+const TABS = [["slides", "수업 슬라이드"], ["practice", "연습 한 판"], ["notes", "설명 모음"], ["rank", "점수판"], ["settings", "설정"]];
+const STILL = ["slides", "practice", "settings"];   // 자동 새로고침으로 다시 그리지 않는 탭
+
+let pass = "", code = "", board = null, tab = "slides", scentNo = 1, slideNo = 0, timer = null;
+let coach = {};          // 향 번호별 정리 글
 let coachBusy = false;
+let tries = [];          // 연습 한 판에서 보낸 설명들
+let practiceBusy = false, practiceMsg = "", practiceDraft = "";
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const sget = (k) => { try { return sessionStorage.getItem(k) || ""; } catch (e) { return ""; } };
 const sset = (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} };
+const num = (n) => Number(n).toLocaleString("ko-KR");
 
 async function api(action, data) {
   try {
@@ -40,8 +48,10 @@ const ERR = {
   BAD_SCENTS: "향 다섯 가지를 서로 다르게 골라 주세요.",
   BAD_TEAMS: "모둠 이름을 하나 이상 적어 주세요.",
   TOO_FEW: "설명이 세 개 이상 모이면 정리할 수 있습니다.",
+  TOO_SHORT: "설명을 조금 더 적어 주세요.",
   NO_KEY: "AI 키가 아직 등록되지 않았습니다. Vercel 설정에 ANTHROPIC_API_KEY를 넣어 주세요.",
   API_ERROR: "AI가 답하지 못했습니다. 잠시 뒤 다시 눌러 주세요.",
+  EMPTY: "AI가 답하지 못했습니다. 잠시 뒤 다시 눌러 주세요.",
   DB_NOT_READY: "기록 저장소 설정이 빠져 있습니다.",
   SERVER_ERROR: "잠깐 문제가 생겼습니다. 다시 시도해 주세요.",
   NETWORK: "인터넷 연결을 확인해 주세요.",
@@ -51,9 +61,11 @@ const ERR = {
 function gate(msg) {
   stop();
   app.innerHTML = `
-    <div style="max-width:420px;margin:60px auto" class="stack">
-      <div><div class="eyebrow">교사용</div><h1 style="font-size:28px;margin-top:8px">향 맞히기 게임</h1></div>
-      <div class="card stack">
+    <div style="max-width:440px;margin:48px auto" class="stack">
+      <div style="max-width:120px">${bottleSvg("?", "")}</div>
+      <h1 class="title big">향 맞히기 게임</h1>
+      <p class="lead">교사용 화면입니다.</p>
+      <div class="sheet stack">
         <div><label class="f" for="pw">비밀번호</label>
           <input class="input" id="pw" type="password" inputmode="numeric" autocomplete="off"></div>
         <div class="msg ${msg ? "" : "hidden"}">${esc(msg || "")}</div>
@@ -74,23 +86,24 @@ function gate(msg) {
 /* ───────── 수업 만들기 ───────── */
 function setup(msg) {
   stop();
-  const sel = (i) => `<div class="grow"><label class="f" for="s${i}">${i + 1}번 병</label>
-    <select class="input" id="s${i}">${SCENTS.map((s) => `<option ${s === DEFAULT_PICK[i] ? "selected" : ""}>${s}</option>`).join("")}</select></div>`;
+  const sel = (i) => `<div>
+    <div style="max-width:84px;margin:0 auto">${bottleSvg(i + 1, "")}</div>
+    <select class="input" id="s${i}" aria-label="${i + 1}번 병의 향료" style="margin-top:8px;padding:8px">${SCENTS.map((s) => `<option ${s === DEFAULT_PICK[i] ? "selected" : ""}>${s}</option>`).join("")}</select></div>`;
   app.innerHTML = `
-    <div class="stack" style="max-width:760px;margin:0 auto">
-      <div><div class="eyebrow">교사용</div><h1 style="font-size:28px;margin-top:8px">수업 만들기</h1>
-        <p class="lead">번호를 붙인 병에 어떤 향료가 들어 있는지 정해 주세요. 학생 화면에는 번호만 보입니다.</p></div>
-      <div class="card stack">
-        <div class="row" style="flex-wrap:wrap">${[0, 1, 2, 3, 4].map(sel).join("")}</div>
+    <div class="stack" style="max-width:780px;margin:0 auto">
+      <div><h1 class="title big">수업 만들기</h1>
+        <p class="lead">번호를 붙인 병에 어떤 향료를 담았는지 정해 주세요. 학생 화면에는 번호만 보입니다.</p></div>
+      <div class="sheet stack">
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px">${[0, 1, 2, 3, 4].map(sel).join("")}</div>
         <div><label class="f" for="teams">모둠 이름 (쉼표로 나누기)</label>
           <input class="input" id="teams" value="${DEFAULT_TEAMS}"></div>
         <div class="msg ${msg ? "" : "hidden"}">${esc(msg || "")}</div>
         <button class="btn block" id="mk">새 수업 시작</button>
       </div>
-      <div class="card stack">
+      <div class="sheet stack">
         <label class="f" for="old">진행 중인 수업 다시 열기</label>
         <div class="row"><input class="input grow" id="old" inputmode="numeric" maxlength="4" placeholder="수업 코드 4자리" value="${esc(sget(CKEY))}">
-          <button class="btn ghost" id="op">열기</button></div>
+          <button class="btn line" id="op">열기</button></div>
       </div>
     </div>`;
   document.getElementById("mk").onclick = async () => {
@@ -98,12 +111,13 @@ function setup(msg) {
     const teams = document.getElementById("teams").value.split(",").map((t) => t.trim()).filter(Boolean);
     const out = await api("create", { scents, teams });
     if (out.error) return setup(ERR[out.error] || ERR.SERVER_ERROR);
+    tab = "slides"; slideNo = 0;
     open(out.code);
   };
-  document.getElementById("op").onclick = () => open(document.getElementById("old").value.trim());
+  document.getElementById("op").onclick = () => { tab = "notes"; open(document.getElementById("old").value.trim()); };
 }
 async function open(c) {
-  code = c; coach = {}; board = null;
+  code = c; coach = {}; board = null; tries = []; practiceMsg = "";
   const ok = await pull();
   if (!ok) return setup(ERR.NO_ROOM);
   sset(CKEY, code);
@@ -127,33 +141,28 @@ async function pull() {
 function render() {
   const url = location.origin + "/game.html?code=" + code;
   app.innerHTML = `
-    <div class="card row between" style="flex-wrap:wrap;gap:20px">
-      <div class="row" style="gap:20px">
-        <div id="qr" style="width:104px;height:104px;flex:none"></div>
+    <div class="sheet row between wrapx" style="gap:20px">
+      <div class="row" style="gap:22px">
+        <div id="qr" style="width:112px;height:112px;flex:none"></div>
         <div>
-          <div class="eyebrow">수업 코드</div>
-          <div class="codebox" style="margin-top:6px">${esc(code)}</div>
-          <p class="note" style="margin-top:8px">${esc(location.host)}/game.html 에서 코드를 입력합니다.</p>
+          <p class="note">학생은 ${esc(location.host)}/game.html 에서 이 코드를 입력합니다.</p>
+          <div class="codebox" style="margin-top:8px">${esc(code)}</div>
         </div>
       </div>
       <div style="text-align:right">
-        <div id="counts" class="note"></div>
-        <div class="row" style="margin-top:10px;justify-content:flex-end">
-          <button class="btn ghost small" id="rv"></button>
-          <button class="btn ghost small" id="nw">다른 수업</button>
+        <div id="counts" style="font-weight:600"></div>
+        <div class="row wrapx" style="margin-top:10px;justify-content:flex-end">
+          <button class="btn line small" id="rv"></button>
+          <button class="btn line small" id="nw">다른 수업</button>
         </div>
       </div>
     </div>
     <div id="aiwarn"></div>
-    <div class="tabs" role="tablist">
-      <button class="tab" data-tab="notes">설명 모음</button>
-      <button class="tab" data-tab="rank">점수판</button>
-      <button class="tab" data-tab="slides">수업 슬라이드</button>
-      <button class="tab" data-tab="settings">설정</button>
-    </div>
-    <div id="pane" style="margin-top:18px"></div>`;
-  try { new QRCode(document.getElementById("qr"), { text: url, width: 104, height: 104 }); } catch (e) {}
+    <div class="tabs" role="tablist">${TABS.map(([k, t]) => `<button class="tab" data-tab="${k}">${t}</button>`).join("")}</div>
+    <div id="pane" style="margin-top:22px"></div>`;
+  try { new QRCode(document.getElementById("qr"), { text: url, width: 112, height: 112 }); } catch (e) {}
   document.querySelectorAll(".tab").forEach((b) => b.onclick = async () => {
+    keepPractice();
     tab = b.dataset.tab;
     if (tab === "settings") await pull();   // 설정을 열 때 최신 사용량을 가져옵니다.
     paint(true);
@@ -161,7 +170,7 @@ function render() {
   document.getElementById("nw").onclick = () => setup();
   document.getElementById("rv").onclick = async () => {
     const next = !board.revealed;
-    if (next && !confirm("화면에 다섯 가지 향의 정답을 보여 줄까요?")) return;
+    if (next && !confirm("화면에 다섯 병의 정답을 보여 줄까요?")) return;
     await api("reveal", { code, revealed: next });
     await pull(); paint(true);
   };
@@ -181,122 +190,154 @@ const mask = (text, name) => (board.revealed ? text : hideName(text, name));
 function paint(force) {
   if (!board) return;
   document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
-  document.getElementById("counts").textContent = `참여 ${board.playerCount}명 · 설명 ${board.attemptCount}개`;
+  document.getElementById("counts").textContent = `참여 ${board.playerCount}명, 설명 ${board.attemptCount}개`;
   document.getElementById("rv").textContent = board.revealed ? "정답 가리기" : "정답 공개";
-  document.getElementById("aiwarn").innerHTML = board.aiReady ? "" :
-    `<div class="msg" style="margin-top:14px">${ERR.NO_KEY}</div>`;
-  if ((tab === "slides" || tab === "settings") && !force) return;   // 슬라이드와 설정은 자동 새로고침으로 다시 그리지 않습니다.
+  document.getElementById("aiwarn").innerHTML = board.aiReady ? "" : `<div class="msg" style="margin-top:14px">${ERR.NO_KEY}</div>`;
+  if (STILL.includes(tab) && !force) return;
   const pane = document.getElementById("pane");
-  if (tab === "notes") pane.innerHTML = notes();
-  else if (tab === "rank") pane.innerHTML = rank();
-  else if (tab === "settings") pane.innerHTML = settings();
-  else pane.innerHTML = slides();
+  pane.innerHTML = { notes, rank, settings, slides, practice }[tab]();
   bind();
 }
 
+/* ───────── 설명 모음 ───────── */
 function notes() {
   const sc = board.scents.find((s) => s.no === scentNo);
   const item = (r, hit) => `
-    <div class="item ${hit ? "hit" : "miss"}">
-      <div class="txt">${esc(r.description)}</div>
-      <div class="meta">${esc(r.nickname)} · ${esc(r.team)} · ${r.attempt_no}번째 도전${hit ? "" : " · AI가 고른 답: " + esc(r.ai_guess || "없음")}</div>
-      ${r.ai_reason ? `<div class="meta">AI의 이유: ${esc(mask(r.ai_reason, sc.name))}</div>` : ""}
+    <div class="strip ${hit ? "hit" : "miss"}">
+      <p class="said">${esc(r.description)}</p>
+      <div class="ai">
+        ${hit ? "" : `<p><b>AI의 답</b> ${esc(r.ai_guess || "없음")}</p>`}
+        ${r.ai_reason ? `<p>${esc(mask(r.ai_reason, sc.name))}</p>` : ""}
+      </div>
+      <p class="who">${esc(r.nickname)}, ${esc(r.team)} 모둠, ${r.attempt_no}번째 도전</p>
     </div>`;
   return `
-    <div class="row between" style="flex-wrap:wrap">
-      <div class="chips">${board.scents.map((s) => `<button class="chip ${s.no === scentNo ? "on" : ""}" data-scent="${s.no}">${s.no}번 향${board.revealed ? " · " + esc(s.name) : ""} (${s.hits.length + s.misses.length})</button>`).join("")}</div>
+    <div class="row between wrapx">
+      <div class="chips">${board.scents.map((s) => `<button class="chip ${s.no === scentNo ? "on" : ""}" data-scent="${s.no}">${s.no}번${board.revealed ? " " + esc(s.name) : ""} (${s.hits.length + s.misses.length})</button>`).join("")}</div>
       <button class="btn small" id="coachBtn" ${coachBusy ? "disabled" : ""}>${coachBusy ? "정리하는 중" : "잘 통한 설명의 공통점 보기"}</button>
     </div>
-    ${coach[scentNo] ? `<div class="coach" style="margin-top:16px">${esc(coach[scentNo])}</div>` : ""}
+    ${coach[scentNo] ? `<div class="coach" style="margin-top:18px">${esc(coach[scentNo])}</div>` : ""}
     <div id="cmsg"></div>
-    <div class="cols" style="margin-top:18px">
-      <div><div class="colhead">AI가 맞힌 설명 <span class="tag">${sc.hits.length}</span></div>
+    <div class="cols" style="margin-top:22px">
+      <div><div class="colhead">AI가 맞힌 설명 <span class="n">${sc.hits.length}개</span></div>
         ${sc.hits.map((r) => item(r, true)).join("") || `<p class="note">아직 없습니다.</p>`}</div>
-      <div><div class="colhead">AI가 못 맞힌 설명 <span class="tag red">${sc.misses.length}</span></div>
+      <div><div class="colhead">AI가 못 맞힌 설명 <span class="n">${sc.misses.length}개</span></div>
         ${sc.misses.map((r) => item(r, false)).join("") || `<p class="note">아직 없습니다.</p>`}</div>
     </div>`;
 }
 
+/* ───────── 점수판 ───────── */
 function rank() {
   return `
     <div class="cols">
-      <div><div class="colhead">설명을 가장 잘한 다섯 명</div>
-        ${board.top.map((p, i) => `<div class="rank"><div class="n">${i + 1}</div>
-          <div><div class="nm">${esc(p.nickname)}</div><div class="note">${esc(p.team)} 모둠 · ${p.solved}개 맞힘</div></div>
+      <div class="sheet"><div class="colhead">설명을 가장 잘한 다섯 명</div>
+        ${board.top.map((p, i) => `<div class="rank ${i === 0 ? "first" : ""}"><div class="n">${i + 1}</div>
+          <div><div class="nm">${esc(p.nickname)}</div><div class="note">${esc(p.team)} 모둠, ${p.solved}병 맞힘</div></div>
           <div class="pt">${p.score}점</div></div>`).join("") || `<p class="note">아직 점수를 얻은 학생이 없습니다.</p>`}
-        <p class="note" style="margin-top:12px">한 번에 맞히면 3점, 두 번째 2점, 세 번째 1점입니다. 15점이 만점입니다.</p>
+        <p class="note" style="margin-top:14px">한 번에 맞히면 3점, 두 번째 2점, 세 번째 1점입니다. 15점이 만점입니다.</p>
       </div>
-      <div><div class="colhead">모둠 점수 (한 사람 평균)</div>
-        ${board.teamScores.map((t, i) => `<div class="rank"><div class="n">${i + 1}</div>
-          <div><div class="nm">${esc(t.team)}</div><div class="note">${t.members}명 참여 · 합계 ${t.total}점</div></div>
+      <div class="sheet"><div class="colhead">모둠 점수 <span class="n">한 사람 평균</span></div>
+        ${board.teamScores.map((t, i) => `<div class="rank ${i === 0 && t.average > 0 ? "first" : ""}"><div class="n">${i + 1}</div>
+          <div><div class="nm">${esc(t.team)}</div><div class="note">${t.members}명 참여, 합계 ${t.total}점</div></div>
           <div class="pt">${t.average}점</div></div>`).join("")}
       </div>
     </div>`;
 }
 
+/* ───────── 연습 한 판 ───────── */
+function practice() {
+  return `
+    <div class="cols">
+      <div class="sheet stack">
+        <div><h2 style="font-size:24px">연습 한 판</h2>
+          <p class="lead">다섯 병에 없는 향 하나를 돌려 맡고, 학생들이 부르는 말을 그대로 적어 보내 봅니다. 대충 쓴 설명과 자세히 쓴 설명에 AI가 어떻게 다르게 답하는지 함께 봅니다.</p></div>
+        <textarea class="input" id="ptext" maxlength="200" placeholder="예: 좋은 냄새가 나요">${esc(practiceDraft)}</textarea>
+        <div class="msg ${practiceMsg ? "" : "hidden"}">${esc(practiceMsg)}</div>
+        <div class="row between wrapx">
+          <button class="btn" id="psend" ${practiceBusy ? "disabled" : ""}>${practiceBusy ? "AI가 읽는 중" : "AI에게 보내기"}</button>
+          ${tries.length ? `<button class="btn line small" id="pclear">지우고 처음부터</button>` : ""}
+        </div>
+        <p class="note">연습은 점수와 기록에 남지 않습니다. 여기서도 향료 이름은 쓸 수 없습니다.</p>
+      </div>
+      <div>
+        <div class="colhead">보낸 설명과 AI의 답</div>
+        ${tries.map((t) => `<div class="strip">
+          <p class="said">${esc(t.description)}</p>
+          <div class="ai"><p><b>AI의 답</b> <span style="font-size:22px;font-weight:800">${esc(t.guess || "고르지 못함")}</span></p>
+            ${t.reason ? `<p style="margin-top:4px">${esc(t.reason)}</p>` : ""}
+            ${t.ask ? `<p class="ask">AI가 묻습니다: ${esc(t.ask)}</p>` : ""}</div>
+        </div>`).join("") || `<p class="note">아직 보낸 설명이 없습니다.</p>`}
+      </div>
+    </div>`;
+}
+function keepPractice() { const t = document.getElementById("ptext"); if (t) practiceDraft = t.value; }
+
 /* ───────── 설정: AI 비용 확인 ───────── */
-const RKEY = "smell_teacher_rate";
 function rate() { let r = 1450; try { r = Number(localStorage.getItem(RKEY)) || 1450; } catch (e) {} return r; }
 function won(usd) {
   const w = usd * rate();
-  return w < 1 ? (w === 0 ? "0원" : "1원 미만") : Math.round(w).toLocaleString("ko-KR") + "원";
+  return w < 1 ? (w === 0 ? "0원" : "1원 미만") : num(Math.round(w)) + "원";
 }
 function settings() {
   const u = board.usage;
   const box = (title, x, note) => `
-    <div class="card">
-      <div class="note">${title}</div>
-      <div class="score" style="margin-top:6px">${won(x.usd)}</div>
-      <div class="note" style="margin-top:6px">AI 호출 ${Number(x.calls).toLocaleString("ko-KR")}회 · $${x.usd.toFixed(4)}</div>
-      <div class="note">읽은 글 ${Number(x.in_tokens).toLocaleString("ko-KR")} · 쓴 글 ${Number(x.out_tokens).toLocaleString("ko-KR")} 토큰</div>
-      ${note ? `<div class="note" style="margin-top:6px">${note}</div>` : ""}
+    <div class="sheet">
+      <p class="note">${title}</p>
+      <div class="points" style="margin-top:8px">${won(x.usd)}</div>
+      <p class="note" style="margin-top:10px">AI 호출 ${num(x.calls)}회, $${x.usd.toFixed(4)}</p>
+      <p class="note">읽은 글 ${num(x.in_tokens)}, 쓴 글 ${num(x.out_tokens)} 토큰</p>
+      ${note ? `<p class="note" style="margin-top:6px">${note}</p>` : ""}
     </div>`;
   const per = u && u.room.calls ? `한 번 호출에 평균 ${won(u.room.usd / u.room.calls)}` : "";
   return `
     <div class="stack">
-      <div><h2 style="font-size:22px">AI 비용 확인</h2>
+      <div><h2 style="font-size:24px">AI 비용 확인</h2>
         <p class="lead">AI가 답할 때마다 쓴 양을 기록해 계산한 예상 금액입니다. 실제 청구 금액은 Anthropic 콘솔에서 확인합니다.</p></div>
-      ${u ? `<div class="cols" style="grid-template-columns:repeat(3,1fr)">
+      ${u ? `<div class="cols three">
         ${box("이번 수업 (" + esc(code) + ")", u.room, per)}
         ${box("이번 달", u.month)}
         ${box("전체 누적", u.total)}
       </div>` : `<div class="msg">사용량을 불러오지 못했습니다.</div>`}
-      <div class="card stack">
-        <div class="row between" style="flex-wrap:wrap"><div><div class="note">사용 중인 AI 모델</div><div style="font-weight:600;font-size:18px">${esc(board.model || "")}</div></div>
-          <div class="note">요금 기준: 100만 토큰당 읽기 $${board.price ? board.price.input : ""} · 쓰기 $${board.price ? board.price.output : ""}</div></div>
-        <div class="row" style="flex-wrap:wrap">
+      <div class="sheet stack">
+        <div class="row between wrapx"><div><p class="note">사용 중인 AI 모델</p><div style="font-weight:600;font-size:18px">${esc(board.model || "")}</div></div>
+          <p class="note">요금 기준: 100만 토큰당 읽기 $${board.price ? board.price.input : ""}, 쓰기 $${board.price ? board.price.output : ""}</p></div>
+        <div class="row wrapx">
           <label class="f" for="rate" style="margin:0">환율 (1달러당 원)</label>
           <input class="input" id="rate" inputmode="numeric" style="max-width:140px" value="${rate()}">
-          <button class="btn ghost small" id="rateSave">적용</button>
-          <button class="btn ghost small" id="useRefresh">새로 고침</button>
+          <button class="btn line small" id="rateSave">적용</button>
+          <button class="btn line small" id="useRefresh">새로 고침</button>
         </div>
         <p class="note">토큰은 AI가 글을 세는 단위입니다. 한글 한 글자가 대략 1~2토큰입니다.</p>
       </div>
     </div>`;
 }
 
+/* ───────── 수업 슬라이드 ───────── */
 const SLIDES = [
   { t: "조향사는 어떤 일을 할까", p: "향을 섞는 사람이기 전에, 향을 말로 옮기는 사람입니다.", l: ["의뢰인은 원하는 향을 말로 설명합니다.", "조향사는 그 말을 듣고 향료를 고릅니다.", "그래서 조향사는 향을 표현하는 말을 계속 훈련합니다."] },
   { t: "오늘의 게임", p: "AI는 이 향을 맞힐 수 있을까", l: ["AI는 냄새를 맡지 못합니다.", "여러분이 쓴 설명만 읽고 열네 가지 향료 중 하나를 고릅니다.", "설명이 통하면 AI가 맞힙니다."] },
-  { t: "규칙", p: "", l: ["향료 이름은 쓰지 않습니다.", "향마다 세 번까지 도전합니다.", "한 번에 맞히면 3점, 두 번째 2점, 세 번째 1점입니다."] },
+  { t: "규칙", p: "", l: ["향료 이름은 쓰지 않습니다.", "귤, 치약, 숲처럼 다른 것에 빗대는 것은 좋습니다.", "병마다 세 번까지 도전합니다.", "한 번에 맞히면 3점, 두 번째 2점, 세 번째 1점입니다."] },
   { t: "향을 맡는 방법", p: "", l: ["병에 코를 대지 않고 시향지에 묻혀서 맡습니다.", "향을 바꿀 때는 옷소매 냄새로 코를 쉬게 합니다.", "원액이 손에 묻으면 바로 씻습니다."] },
-  { t: "함께 살펴보기", p: "AI가 맞힌 설명과 못 맞힌 설명은 무엇이 달랐을까요.", l: ["무엇에 빗대어 썼나요.", "느낌과 세기를 함께 썼나요.", "나라면 어떻게 고쳐 쓸까요."] },
+  { t: "연습 한 판", p: "먼저 다 같이 한 번 해 봅니다.", l: ["연습용 향을 돌려 맡습니다.", "떠오르는 말을 불러 주면 선생님이 적어서 AI에게 보냅니다.", "대충 쓴 말과 자세히 쓴 말에 AI의 답이 어떻게 달라지는지 봅니다."], go: "practice" },
+  { t: "함께 살펴보기", p: "AI가 맞힌 설명과 못 맞힌 설명은 무엇이 달랐을까요.", l: ["무엇에 빗대어 썼나요.", "느낌과 세기를 함께 썼나요.", "나라면 어떻게 고쳐 쓸까요."], go: "notes" },
   { t: "알게 된 것", p: "AI는 세상을 말로만 압니다.", l: ["그래서 자세히 말할수록 잘 알아듣습니다.", "AI의 답이 맞는지는 사람이 직접 확인해야 합니다.", "오늘은 여러분의 코가 그 확인을 했습니다."] },
   { t: "다음 활동", p: "우리 모둠 장소에 필요한 향을 의뢰합니다.", l: ["그 장소에서는 지금 어떤 냄새가 나나요.", "그곳에 들어온 사람이 어떤 기분이 되면 좋을까요.", "오늘 통했던 말로 AI에게 설명해 봅시다."] },
 ];
 function slides() {
   const s = SLIDES[slideNo];
   const n = String(slideNo + 1).padStart(2, "0");
+  const goName = s.go ? TABS.find((x) => x[0] === s.go)[1] : "";
   return `
     <div class="slide">
       <img src="slides/${n}.jpg" alt="" onerror="this.remove()">
-      <div class="eyebrow">${slideNo + 1} / ${SLIDES.length}</div>
-      <h2 style="margin-top:10px">${esc(s.t)}</h2>
-      ${s.p ? `<p style="margin-top:14px;color:var(--green);font-weight:600">${esc(s.p)}</p>` : ""}
+      <p class="pageno">${slideNo + 1} / ${SLIDES.length}</p>
+      <h2>${esc(s.t)}</h2>
+      ${s.p ? `<p class="sub">${esc(s.p)}</p>` : ""}
       <ul>${s.l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
     </div>
-    <div class="row between" style="margin-top:14px">
-      <button class="btn ghost" id="pv" ${slideNo === 0 ? "disabled" : ""}>이전</button>
+    <div class="row between" style="margin-top:16px">
+      <button class="btn line" id="pv" ${slideNo === 0 ? "disabled" : ""}>이전</button>
+      ${s.go ? `<button class="btn line" id="goTab" data-go="${s.go}">${goName} 열기</button>` : ""}
       <button class="btn" id="nx" ${slideNo === SLIDES.length - 1 ? "disabled" : ""}>다음</button>
     </div>`;
 }
@@ -313,6 +354,21 @@ function bind() {
     paint(true);
     if (out.error) document.getElementById("cmsg").innerHTML = `<div class="msg" style="margin-top:14px">${ERR[out.error] || ERR.SERVER_ERROR}</div>`;
   };
+  const ps = document.getElementById("psend"), pc = document.getElementById("pclear");
+  if (ps) ps.onclick = async () => {
+    keepPractice();
+    const text = practiceDraft.trim();
+    if (!text) return;
+    practiceBusy = true; practiceMsg = ""; paint(true);
+    const out = await api("practice", { code, description: text });
+    practiceBusy = false;
+    if (out.error === "BANNED") practiceMsg = `"${out.word}"처럼 향료 이름이 들어 있습니다. 이름 없이 설명해 주세요.`;
+    else if (out.error) practiceMsg = ERR[out.error] || ERR.SERVER_ERROR;
+    else { tries.unshift(out); practiceDraft = ""; }
+    paint(true);
+    const t = document.getElementById("ptext"); if (t) t.focus();
+  };
+  if (pc) pc.onclick = () => { tries = []; practiceMsg = ""; paint(true); };
   const rs = document.getElementById("rateSave"), ur = document.getElementById("useRefresh");
   if (rs) rs.onclick = () => {
     const v = Number(document.getElementById("rate").value.replace(/[^0-9.]/g, ""));
@@ -320,9 +376,10 @@ function bind() {
     paint(true);
   };
   if (ur) ur.onclick = async () => { await pull(); paint(true); };
-  const pv = document.getElementById("pv"), nx = document.getElementById("nx");
+  const pv = document.getElementById("pv"), nx = document.getElementById("nx"), gt = document.getElementById("goTab");
   if (pv) pv.onclick = () => { slideNo = Math.max(0, slideNo - 1); paint(true); };
   if (nx) nx.onclick = () => { slideNo = Math.min(SLIDES.length - 1, slideNo + 1); paint(true); };
+  if (gt) gt.onclick = () => { tab = gt.dataset.go; paint(true); };
 }
 document.addEventListener("keydown", (e) => {
   if (tab !== "slides" || !board) return;
