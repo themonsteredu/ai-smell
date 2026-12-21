@@ -11,6 +11,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="bottle.js"></script>
+<script src="career.js"></script>
 <script>
 const app = document.getElementById("app");
 const PKEY = "smell_teacher_pass", CKEY = "smell_teacher_code", RKEY = "smell_teacher_rate";
@@ -314,27 +315,50 @@ function settings() {
 
 /* ───────── 수업 슬라이드 ───────── */
 const SLIDES = [
-  { t: "조향사는 어떤 일을 할까", p: "향을 섞는 사람이기 전에, 향을 말로 옮기는 사람입니다.", l: ["의뢰인은 원하는 향을 말로 설명합니다.", "조향사는 그 말을 듣고 향료를 고릅니다.", "그래서 조향사는 향을 표현하는 말을 계속 훈련합니다."] },
-  { t: "오늘의 게임", p: "AI는 이 향을 맞힐 수 있을까", l: ["AI는 냄새를 맡지 못합니다.", "여러분이 쓴 설명만 읽고 열네 가지 향료 중 하나를 고릅니다.", "설명이 통하면 AI가 맞힙니다."] },
+  // ── 직업 알아보기 ──
+  { t: "조향사", p: "향을 만드는 사람", l: ["향료를 섞어 새로운 향을 만들거나, 제품에 어울리는 향을 입힙니다.", "향수만이 아니라 샴푸, 세제, 방향제, 과자와 음료의 향도 만듭니다.", "화장품과 생활용품 쪽은 퍼퓨머, 식품 쪽은 플레이버리스트라고 부릅니다."] },
+  { t: "영상으로 만나는 조향사", video: true },
+  { t: "의뢰에서 완성까지", steps: [["의뢰를 받습니다.", "어떤 제품에 쓸 향인지, 누가 쓸 것인지 듣습니다."], ["향을 머릿속으로 그립니다.", "조건에 맞는 향을 먼저 상상합니다."], ["원료를 고르고 비율을 정합니다.", "수백 가지가 넘는 향료에서 골라 처방전을 씁니다."], ["정확히 달아 섞고 맡아 봅니다.", "제품에 입혀 세기와 느낌을 확인합니다."], ["고치기를 되풀이합니다.", "원하는 향이 나올 때까지 비율을 바꿉니다."]] },
+  { t: "어디에서 일할까", p: "예술가와 과학자 사이에 있는 직업", l: ["향료 회사, 화장품 회사, 생활용품 회사, 식품 회사의 연구실에서 일합니다.", "자기 이름을 건 공방이나 브랜드를 여는 조향사도 늘고 있습니다.", "향을 맡는 시간만큼 배합비를 계산하는 시간도 깁니다."] },
+  { t: "어떤 힘이 필요할까", p: "", l: ["향을 구별하고 기억하는 힘. 100가지가 넘는 향을 훈련으로 익힙니다.", "향을 말로 옮기는 힘. 의뢰인의 말을 향으로, 향을 다시 말로 바꿉니다.", "화학 지식. 향료의 성질과 비율을 이해해야 합니다.", "끈기. 고치고 다시 맡는 일을 수없이 되풀이합니다."] },
+  { t: "어떻게 될 수 있을까", p: "", l: ["대학에서 화학, 화장품, 식품과 관련된 공부를 합니다.", "향료 회사나 화장품 회사의 연구원으로 들어가 훈련받습니다.", "조향을 가르치는 전문 교육기관에서 배우는 길도 있습니다.", "우리나라의 조향사 자격증은 국가자격이 아닌 민간자격입니다."] },
+  // ── 직업 체험: 향을 말로 옮기기 ──
+  { t: "오늘은 조향사의 훈련을 해 봅니다", p: "AI는 이 향을 맞힐 수 있을까", l: ["조향사는 향을 말로 옮기는 훈련을 합니다. 오늘은 그 훈련을 게임으로 합니다.", "AI는 냄새를 맡지 못합니다. 여러분이 쓴 설명만 읽고 열네 가지 향료 중 하나를 고릅니다.", "설명이 통하면 AI가 맞힙니다."] },
   { t: "규칙", p: "", l: ["향료 이름은 쓰지 않습니다.", "귤, 치약, 숲처럼 다른 것에 빗대는 것은 좋습니다.", "병마다 세 번까지 도전합니다.", "한 번에 맞히면 3점, 두 번째 2점, 세 번째 1점입니다."] },
-  { t: "향을 맡는 방법", p: "", l: ["병에 코를 대지 않고 시향지에 묻혀서 맡습니다.", "향을 바꿀 때는 옷소매 냄새로 코를 쉬게 합니다.", "원액이 손에 묻으면 바로 씻습니다."] },
+  { t: "향을 맡는 방법", p: "조향사도 이렇게 맡습니다.", l: ["병에 코를 대지 않고 시향지에 묻혀서 맡습니다.", "향을 바꿀 때는 옷소매 냄새로 코를 쉬게 합니다.", "원액이 손에 묻으면 바로 씻습니다."] },
   { t: "연습 한 판", p: "먼저 다 같이 한 번 해 봅니다.", l: ["연습용 향을 돌려 맡습니다.", "떠오르는 말을 불러 주면 선생님이 적어서 AI에게 보냅니다.", "대충 쓴 말과 자세히 쓴 말에 AI의 답이 어떻게 달라지는지 봅니다."], go: "practice" },
   { t: "함께 살펴보기", p: "AI가 맞힌 설명과 못 맞힌 설명은 무엇이 달랐을까요.", l: ["무엇에 빗대어 썼나요.", "느낌과 세기를 함께 썼나요.", "나라면 어떻게 고쳐 쓸까요."], go: "notes" },
-  { t: "알게 된 것", p: "AI는 세상을 말로만 압니다.", l: ["그래서 자세히 말할수록 잘 알아듣습니다.", "AI의 답이 맞는지는 사람이 직접 확인해야 합니다.", "오늘은 여러분의 코가 그 확인을 했습니다."] },
-  { t: "다음 활동", p: "우리 모둠 장소에 필요한 향을 의뢰합니다.", l: ["그 장소에서는 지금 어떤 냄새가 나나요.", "그곳에 들어온 사람이 어떤 기분이 되면 좋을까요.", "오늘 통했던 말로 AI에게 설명해 봅시다."] },
+  { t: "알게 된 것", p: "AI는 세상을 말로만 압니다.", l: ["그래서 자세히 말할수록 잘 알아듣습니다.", "AI의 답이 맞는지는 사람이 직접 확인해야 합니다.", "조향사의 코와 말은 AI가 대신하지 못하는 부분입니다."] },
+  // ── 돌아보기 ──
+  { t: "나와 조향사", p: "", l: ["오늘 활동에서 가장 재미있던 순간은 언제였나요.", "향을 맡는 일, 말로 설명하는 일, 비율을 계산하는 일 가운데 나는 어느 쪽이 잘 맞을까요.", "조향사를 만난다면 무엇을 물어보고 싶나요."] },
+  { t: "다음 활동", p: "이제 의뢰받은 조향사가 됩니다.", l: ["우리 모둠 장소에서는 지금 어떤 냄새가 나나요.", "그곳에 들어온 사람이 어떤 기분이 되면 좋을까요.", "오늘 통했던 말로 향을 설명하고, 직접 섞어 만들어 봅니다."] },
 ];
+let slideVideo = 0;
 function slides() {
   const s = SLIDES[slideNo];
   const n = String(slideNo + 1).padStart(2, "0");
   const goName = s.go ? TABS.find((x) => x[0] === s.go)[1] : "";
-  return `
-    <div class="slide">
+  let body;
+  if (s.video) {
+    const v = CAREER_VIDEOS[slideVideo];
+    body = `<div class="slide hasvideo">
+      <p class="pageno">${slideNo + 1} / ${SLIDES.length}</p>
+      <h2>${esc(s.t)}</h2>
+      ${videoFrame(v)}
+      <div class="chips" style="margin-top:14px">${CAREER_VIDEOS.map((x, k) => `<button class="chip ${k === slideVideo ? "on" : ""}" data-video="${k}">${esc(x.title)}</button>`).join("")}</div>
+      <p class="note" style="margin-top:8px">${esc(v.by)}. ${esc(v.note)} 영상이 보이지 않으면 <a href="${videoLink(v)}" target="_blank" rel="noopener">유튜브에서 열기</a>를 눌러 주세요.</p>
+    </div>`;
+  } else {
+    body = `<div class="slide">
       <img src="slides/${n}.jpg" alt="" onerror="this.remove()">
       <p class="pageno">${slideNo + 1} / ${SLIDES.length}</p>
       <h2>${esc(s.t)}</h2>
       ${s.p ? `<p class="sub">${esc(s.p)}</p>` : ""}
-      <ul>${s.l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
-    </div>
+      ${s.steps ? `<ol class="steps" style="margin-top:20px">${s.steps.map(([a, b]) => `<li><b>${esc(a)}</b>${esc(b)}</li>`).join("")}</ol>`
+        : `<ul>${s.l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`}
+    </div>`;
+  }
+  return `${body}
     <div class="row between" style="margin-top:16px">
       <button class="btn line" id="pv" ${slideNo === 0 ? "disabled" : ""}>이전</button>
       ${s.go ? `<button class="btn line" id="goTab" data-go="${s.go}">${goName} 열기</button>` : ""}
@@ -343,6 +367,7 @@ function slides() {
 }
 
 function bind() {
+  document.querySelectorAll("[data-video]").forEach((b) => b.onclick = () => { slideVideo = Number(b.dataset.video); paint(true); });
   document.querySelectorAll("[data-scent]").forEach((b) => b.onclick = () => { scentNo = Number(b.dataset.scent); paint(true); });
   const cb = document.getElementById("coachBtn");
   if (cb) cb.onclick = async () => {
