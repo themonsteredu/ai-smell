@@ -38,6 +38,7 @@ html,body{height:100%;overflow:hidden;background:#0c1426}
 .rw b{font-size:34px;font-weight:800}
 .rw span{font-size:28px;color:var(--mute)}
 .rows.plain .rw{grid-template-columns:70px 1fr}
+.rows.tight .rw{padding:13px 0}
 .rows.plain .rw b{font-weight:600}
 .block{background:var(--ink);color:#fff;padding:26px 32px;margin-top:26px}
 .block .k{font-size:19px;font-weight:600;color:#5fd0c2;margin-bottom:8px}
@@ -108,7 +109,7 @@ html,body{height:100%;overflow:hidden;background:#0c1426}
    ══════════════════════════════════════════════════════════════ */
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const code = (() => { try { return sessionStorage.getItem("smell_teacher_code") || ""; } catch (e) { return ""; } })();
-const rows = (items, cls) => `<div class="rows ${cls || ""}">${items.map((x, i) => `<div class="rw f"><i>0${i + 1}</i><b>${x[0]}</b>${x[1] ? `<span>${x[1]}</span>` : ""}</div>`).join("")}</div>`;
+const rows = (items, cls) => `<div class="rows ${cls || ""} ${items.length >= 5 ? "tight" : ""}">${items.map((x, i) => `<div class="rw f"><i>0${i + 1}</i><b>${x[0]}</b>${x[1] ? `<span>${x[1]}</span>` : ""}</div>`).join("")}</div>`;
 
 const SLIDES = [
   // ───────── 1. 표지 ─────────
