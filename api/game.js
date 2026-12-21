@@ -27,6 +27,10 @@ const PRICE_OUT_USD = 0.50;  // AI가 쓰는 글 (출력)
 // 교사용 화면 비밀번호
 const TEACHER_PASS = process.env.TEACHER_PASS || "3035";
 
+// AI가 한 번에 쓸 수 있는 양의 상한. 이 모델은 답을 쓰기 전에 속으로 생각하는 데에도 이 양을 쓰기 때문에,
+// 너무 작게 잡으면 생각만 하다 답을 못 씁니다. 실제로는 보통 이보다 훨씬 적게 씁니다.
+const MAX_OUT = 1200;
+
 // 학생 설명 글자 수
 const MIN_LEN = 10;
 const MAX_LEN = 200;
@@ -106,6 +110,7 @@ async function claude(system, user, maxTokens, code, kind) {
   const data = await r.json();
   const text = (data.content || []).filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
   const u = data.usage || {};
+  if (!text) console.error("AI가 글 없이 끝남:", data.stop_reason, JSON.stringify(u));
   try {
     await db("add", { code, kind, model: MODEL, in_tokens: u.input_tokens || 0, out_tokens: u.output_tokens || 0 }, "smell_usage_api");
   } catch (e) {
@@ -272,7 +277,7 @@ module.exports = async (req, res) => {
         const bad = bannedWord(text, DEFAULT_CANDIDATES);
         if (bad) return res.status(200).json({ error: "BANNED", word: bad });
         const user = `후보 목록: ${DEFAULT_CANDIDATES.join(", ")}\n이미 틀린 답: 없음\n\n학생 설명:\n"""${text}"""`;
-        const ai = await claude(GUESS_SYSTEM, user, 260, code || "연습", "practice");
+        const ai = await claude(GUESS_SYSTEM, user, MAX_OUT, code || "연습", "practice");
         if (!ai.text) return res.status(200).json({ error: ai.reason });
         const g = parseGuess(ai.text, DEFAULT_CANDIDATES);
         return res.status(200).json({ guess: g.guess, reason: g.reason, ask: g.ask, description: text });
@@ -312,7 +317,7 @@ module.exports = async (req, res) => {
       const lines = (rows, label) => rows.slice(0, 25).map((r) =>
         `- (${label}, ${r.attempt_no}번째 도전${r.correct ? "" : ", AI가 고른 답: " + (r.ai_guess || "없음")}) ${r.description}`).join("\n");
       const user = `[AI가 맞힌 설명]\n${lines(sc.hits, "맞힘") || "- 없음"}\n\n[AI가 못 맞힌 설명]\n${lines(sc.misses, "못 맞힘") || "- 없음"}`;
-      const out = await claude(COACH_SYSTEM, user, 500, code, "coach");
+      const out = await claude(COACH_SYSTEM, user, MAX_OUT + 600, code, "coach");
       if (!out.text) return res.status(200).json({ error: out.reason });
       // 혹시라도 향료 이름이 들어가면 가립니다.
       const safe = hideName(out.text, sc.name);
@@ -376,7 +381,7 @@ module.exports = async (req, res) => {
       const wrong = mine.map((a) => a.ai_guess).filter(Boolean);
       const pool = cands.filter((c) => !wrong.includes(c));
       const user = `후보 목록: ${pool.join(", ")}\n이미 틀린 답: ${wrong.length ? wrong.join(", ") : "없음"}\n\n학생 설명:\n"""${text}"""`;
-      const ai = await claude(GUESS_SYSTEM, user, 260, code, "guess");
+      const ai = await claude(GUESS_SYSTEM, user, MAX_OUT, code, "guess");
       if (!ai.text) return res.status(200).json({ error: ai.reason });
 
       const g = parseGuess(ai.text, pool);
