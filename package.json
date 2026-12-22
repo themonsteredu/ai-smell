@@ -1,0 +1,11 @@
+{
+  "name": "ai-smell",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@vercel/functions": "^4.0.7"
+  }
+}

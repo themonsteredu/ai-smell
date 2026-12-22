@@ -1,7 +1,8 @@
 body{--pad:clamp(24px,5.6vw,88px);--page:1440px}
 .home-bar,main{width:100%;max-width:var(--page);margin:auto;padding-inline:var(--pad)}
-.home-bar,.staff-link,.passage,.more a,.eyebrow{display:flex;align-items:center}
+.home-bar,.staff-link,.passage,.eyebrow{display:flex;align-items:center}
 .home-bar{height:clamp(76px,10vh,102px);justify-content:space-between}
+main{padding-bottom:32px}
 a{text-decoration:none}
 svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .staff-link{gap:9px;color:var(--ink);font-size:16px;font-weight:600;border:1px solid #c6cfc6;padding:9px 17px;border-radius:10px}
@@ -22,17 +23,8 @@ input::placeholder{font-weight:400;font-size:17px;letter-spacing:0;line-height:1
 .photo{position:relative;min-height:clamp(470px,63vh,710px)}
 .photo img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover}
 .back-room{display:inline-block;font-size:15px;text-decoration:underline;margin-top:10px;font-weight:600}
-.more{display:grid;grid-template-columns:1fr 1fr;margin:clamp(20px,3.8vh,48px) auto 36px;gap:clamp(20px,4vw,78px)}
-.more a{padding:14px 6px 18px;gap:clamp(14px,1.7vw,28px);color:var(--ink);border-bottom:1px solid #bfc9bf}
-.more a:hover{border-color:var(--teal);color:var(--teal)}
-.more img{width:clamp(66px,6.2vw,98px);aspect-ratio:1.12;object-fit:cover;border-radius:11px}
-.more span>*{display:block}
-.more small{font-size:15px;color:var(--mute);margin-bottom:3px}
-.more strong{font-size:clamp(18px,1.6vw,24px);letter-spacing:-.04em}
-.more svg{margin-left:auto;flex:none;transition:transform .18s}
-.more a:hover svg{transform:translateX(5px)}
 @media(max-width:1100px){body{--pad:3vw}.hero{grid-template-columns:52fr 48fr}.hero-text{padding-left:3.6vw}.passage button{padding:0 17px;gap:9px}.photo{min-height:430px}}
-@media(max-width:850px){.hero{grid-template-columns:56fr 44fr}h1{font-size:39px}.hero-text p br{display:none}.hero-text p{padding-right:8px}.passage input,.passage button{height:55px}.passage button{font-size:16px}.more strong{font-size:17px}.more svg{width:19px}}
+@media(max-width:850px){.hero{grid-template-columns:56fr 44fr}h1{font-size:39px}.hero-text p br{display:none}.hero-text p{padding-right:8px}.passage input,.passage button{height:55px}.passage button{font-size:16px}}
 @media(max-width:690px){
   body{--pad:18px}.home-bar{height:68px}.staff-link{font-size:14px;gap:6px;padding:7px 9px}.staff-link svg{width:18px}
   .hero{display:flex;flex-direction:column-reverse;border-radius:18px}.photo{height:clamp(144px,25svh,248px);min-height:0}
@@ -40,6 +32,5 @@ input::placeholder{font-weight:400;font-size:17px;letter-spacing:0;line-height:1
   .eyebrow{font-size:14px;gap:8px}.eyebrow:before{width:24px}
   h1{font-size:clamp(32px,8.3vw,44px);margin:12px 0}.hero-text p{font-size:15px;padding:0}
   form{margin-top:22px;width:100%}label{font-size:15px}.passage{gap:8px}.passage input{padding:0 12px}.passage input::placeholder{font-size:15px}
-  .more{display:block;margin:8px auto 28px}.more img{width:58px}.more small{font-size:13px;margin:0}.more a{padding:16px 2px}
 }
 @media(max-width:380px){.studio-logo+span{display:none}.passage button{padding:0 12px;gap:6px}.passage svg{width:17px}}

@@ -1,3 +1,7 @@
+const { db, phaseState, changePhase, studentStatus } = require("../lib/classroom");
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
+
 /* ══════════════════════════════════════════════════════════════
    향 맞히기 게임 — 서버
    ══════════════════════════════════════════════════════════════
@@ -71,23 +75,6 @@ function hideName(text, name) {
   }).join("");
 }
 const clean = (s, n) => String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, n);
-
-async function db(action, data, fn) {
-  const url = process.env.SMELL_SUPABASE_URL;
-  const key = process.env.SMELL_SUPABASE_KEY;
-  const secret = process.env.SMELL_DB_SECRET;
-  if (!url || !key || !secret) throw new Error("DB_NOT_READY");
-  const r = await fetch(url + "/rest/v1/rpc/" + (fn || "smell_api"), {
-    method: "POST",
-    headers: { "content-type": "application/json", apikey: key, authorization: "Bearer " + key },
-    body: JSON.stringify({ p_secret: secret, p_action: action, p_data: data || {} }),
-  });
-  if (!r.ok) {
-    console.error("DB 오류:", r.status, await r.text());
-    throw new Error("DB_ERROR");
-  }
-  return r.json();
-}
 
 // AI를 부르고, 쓴 토큰 수를 기록합니다. (code: 수업 코드, kind: guess 또는 coach)
 async function claude(system, user, maxTokens, code, kind) {
@@ -259,6 +246,7 @@ function revealState(room) {
 }
 
 module.exports = async (req, res) => {
+  res.setHeader?.("Cache-Control", "private, no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "POST 요청만 받습니다." });
   const body = req.body || {};
   const action = body.action;
@@ -266,7 +254,7 @@ module.exports = async (req, res) => {
 
   try {
     // ───────── 교사용 ─────────
-    if (["auth", "create", "board", "reveal", "coach", "practice"].includes(action)) {
+    if (["auth", "create", "board", "reveal", "phase", "coach", "practice"].includes(action)) {
       if (String(body.pass || "") !== TEACHER_PASS) return res.status(200).json({ error: "BAD_PASS" });
 
       if (action === "auth") return res.status(200).json({ ok: true });
@@ -301,6 +289,13 @@ module.exports = async (req, res) => {
         const out = await db("reveal", { code, revealed: !!body.revealed });
         return res.status(200).json(out);
       }
+      if (action === "phase") {
+        const { phase } = body;
+        if (!["game", "ended", "tarot"].includes(phase)) return res.status(200).json({ error: "BAD_PHASE" });
+        const out = await db("room", {code});
+        if (out.error || !out.room) return res.status(200).json({ error: "NO_ROOM" });
+        return res.status(200).json(await changePhase(out.room, phase));
+      }
 
       const all = await db("all", { code });
       if (all.error) return res.status(200).json({ error: "NO_ROOM" });
@@ -321,7 +316,7 @@ module.exports = async (req, res) => {
         board.price = { input: PRICE_IN_USD, output: PRICE_OUT_USD };
       }
 
-      if (action === "board") return res.status(200).json(board);
+      if (action === "board") return res.status(200).json({...board, ...await phaseState(all.room)});
 
       // coach: 향 하나에 대해 잘 통한 설명의 공통점 정리
       const no = Number(body.scent_no);
@@ -339,11 +334,19 @@ module.exports = async (req, res) => {
     }
 
     // ───────── 학생용 ─────────
-    if (action === "info" || action === "status") {
+    if (action === "info") {
       const out = await db("room", { code });
       if (out.error) return res.status(200).json({ error: "NO_ROOM" });
-      if (action === "status") return res.status(200).json(revealState(out.room));
       return res.status(200).json({ code: out.room.code, teams: out.room.teams, count: 5, revealed: !!out.room.revealed });
+    }
+
+    if (action === "status" || action === "tarot") {
+      const { room, error, gameEnded, tarotOpen } = await studentStatus(body);
+      if (error) return res.status(200).json({ error });
+      if (action === "status") return res.status(200).json({ gameEnded, tarotOpen, ...revealState(room) });
+      if (!tarotOpen) return res.status(200).json({ error: "CLOSED" });
+      const html = readFileSync(join(process.cwd(), "private", "tarot.html"), "utf8");
+      return res.status(200).json({ html });
     }
 
     const nickname = clean(body.nickname, 10);
@@ -373,7 +376,7 @@ module.exports = async (req, res) => {
           ai_ask: a.correct ? "" : hideName(r.ask, name),
         });
       });
-      return res.status(200).json({ team: out.team, attempts: mine, points: POINTS, maxTry: MAX_TRY, ...revealState(info.room) });
+      return res.status(200).json({ team: out.team, attempts: mine, points: POINTS, maxTry: MAX_TRY, ...revealState(info.room), ...await phaseState(info.room) });
     }
 
     if (action === "guess") {
@@ -386,6 +389,7 @@ module.exports = async (req, res) => {
       if (info.error) return res.status(200).json({ error: "NO_ROOM" });
       if (st.error) return res.status(200).json({ error: "NO_PLAYER" });
 
+      if ((await phaseState(info.room)).gameEnded) return res.status(200).json({ error: "GAME_ENDED" });
       if (info.room.revealed) return res.status(200).json({ error: "REVEALED" });
       const cands = info.room.candidates;
       const bad = bannedWord(text, cands);
@@ -404,6 +408,8 @@ module.exports = async (req, res) => {
       if (!pool.includes(g.guess)) return res.status(200).json({ error: "EMPTY" });
       const answer = info.room.scents[no - 1];
       const correct = g.guess === answer;
+      // The teacher may have ended the game while the model was answering.
+      if ((await phaseState(info.room)).gameEnded) return res.status(200).json({ error: "GAME_ENDED" });
       const saved = await db("attempt", {
         code, nickname, token, scent_no: no,
         description: text, ai_guess: g.guess, ai_reason: joinReason(g.reason, correct ? "" : g.ask), correct,

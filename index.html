@@ -32,13 +32,8 @@
     </div>
     <div class="photo"><img fetchpriority="high" src="assets/atelier.webp" alt="나무 받침에 올려 둔 갈색 스포이트 병"></div>
   </section>
-  <nav class="more" aria-label="개인 활동">
-    <a href="job.html"><img src="assets/perfumer.webp" alt=""><span><small>직업 탐색</small><strong>조향사는 무슨 일을 할까?</strong></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
-    <a href="tarot.html"><img src="cards/back.jpg" alt=""><span><small>추가 활동</small><strong>마음의 향기 타로</strong></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
-  </nav>
 </main>
 <script>
-if (location.hash === "#tarot") location.replace("tarot.html");
 const q = new URLSearchParams(location.search).get("code");
 if (/^\d{4}$/.test(q)) location.replace("game.html?code=" + q);
 try {

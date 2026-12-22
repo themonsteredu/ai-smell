@@ -1,10 +1,13 @@
 {
+  "buildCommand": "node scripts/build.cjs",
+  "outputDirectory": "dist",
   "functions": {
     "api/ask.js": {
       "maxDuration": 20
     },
     "api/game.js": {
-      "maxDuration": 30
+      "maxDuration": 30,
+      "includeFiles": "private/tarot.html"
     }
   }
 }

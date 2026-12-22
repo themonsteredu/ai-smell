@@ -24,6 +24,7 @@ const logo = '<a class="studio-brand" href="index.html"><span class="studio-logo
 const ERR = {
   BAD_PASS:"비밀번호가 맞지 않아요. 다시 입력해 주세요.",
   NO_ROOM:"수업을 찾지 못했어요. 수업 코드를 확인해 주세요.",
+  GAME_ACTIVE:"향 맞히기 게임을 먼저 종료해 주세요.",
   BAD_SCENTS:"병마다 서로 다른 향료를 골라 주세요.",
   BAD_TEAMS:"서로 다른 모둠 이름을 1~8개 적어 주세요. 한 모둠 이름은 12자까지예요.",
   TOO_FEW:"이 병에 대한 설명이 세 개 이상 모이면 정리할 수 있어요.",
@@ -36,7 +37,7 @@ const ERR = {
   NETWORK:"연결이 지연되고 있어요. 인터넷 연결을 확인해 주세요."
 };
 let pass = sget(PKEY), code = "", board, tab, page = 1, roomVersion = 0, pollId;
-let scentNo, coach, coachBusy, practiceBusy, practiceDraft, practiceMsg, tries, notesMsg, revealing;
+let scentNo, coach, coachBusy, practiceBusy, practiceDraft, practiceMsg, tries, notesMsg, revealing, changingPhase;
 async function api(action,data = {}) {
   const abort = new AbortController();
   const timeout = setTimeout(()=>abort.abort(), 32000);
@@ -183,8 +184,9 @@ async function openRoom(c, view, startPage) {
   clearRoom();
   code = String(c); sset(CKEY,code);
   board = out; tab = ""; page = Math.max(1, Math.min(20, Math.round(startPage)));
+  if (board.gameEnded) window.pauseLessonTimer();
   sset("smell_teacher_page", String(page));
-  scentNo = 1; coach = {}; coachBusy = practiceBusy = revealing = false;
+  scentNo = 1; coach = {}; coachBusy = practiceBusy = revealing = changingPhase = false;
   practiceDraft = practiceMsg = notesMsg = ""; tries = [];
   if (view === "practice") practiceDraft = sget("smell_practice_" + code).slice(0,200);
   sset("smell_practice_" + code, "");
@@ -208,11 +210,13 @@ async function refresh(detailed=false) {
   if (out.error==="BAD_PASS") return logOut();
   message("sync",out.error ? errorText(out) + " 마지막으로 받은 기록을 표시하고 있어요." : "");
   if (out.error) return;
+  const phaseChanged = board.gameEnded!==out.gameEnded || board.tarotOpen!==out.tarotOpen;
   const changed = board.attemptCount!==out.attemptCount || board.playerCount!==out.playerCount || board.revealed!==out.revealed;
   board = {...board,...out};
+  if (phaseChanged && board.gameEnded) window.pauseLessonTimer();
   updateHeader();
-  if (tab==="join") paintProgress();
-  if ((changed && ["notes","rank"].includes(tab)) || (detailed && tab==="settings")) paint();
+  if ((phaseChanged && $("phaseControls")) || (changed && ["notes","rank"].includes(tab)) || (detailed && tab==="settings")) paint();
+  else if (tab==="join") paintProgress();
 }
 function mount(){
   document.body.classList.add("in-room");
@@ -287,17 +291,21 @@ function full(){
 }
 function updateHeader(){
   $("counts").textContent = `참여 ${board.playerCount}명 · 설명 ${board.attemptCount}개`;
+  $("stats").classList.toggle("ended", !!board.gameEnded);
   $("rv").textContent = board.revealed ? "정답 가리기" : "정답 공개";
   $("rv").classList.toggle("live",!!board.revealed);
-  $("rv").disabled = revealing;
+  $("rv").disabled = revealing || changingPhase;
+  document.querySelectorAll("[data-phase]").forEach(b=>b.disabled = revealing || changingPhase);
   message("warning", board.aiReady || tab==="slides" ? "" : tab==="settings" ? "AI 연결을 위해 서비스 설정에서 ANTHROPIC_API_KEY를 확인해 주세요." : ERR.NO_KEY);
   window.renderLessonTimer();
 }
 async function toggleReveal(){
-  if (revealing) return;
+  if (revealing || changingPhase) return;
   const next = !board.revealed;
   const version = roomVersion;
-  if (next && !await ask("정답을 공개할까요?", "다섯 병의 향료 이름이 학생 화면에도 표시되고 새 도전이 멈춰요. 정답을 다시 가리면 활동을 이어갈 수 있어요.", "공개하기")) return;
+  if (next && !await ask("정답을 공개할까요?", board.gameEnded
+    ? "학생 화면에 다섯 병의 향료 이름이 표시돼요. 게임은 종료된 상태로 유지돼요."
+    : "학생 화면에 다섯 병의 향료 이름이 표시돼요. 정답을 가릴 때까지 새 도전이 멈춰요.", "공개하기")) return;
   if (version!==roomVersion) return;
   revealing=true; updateHeader();
   const out=await api("reveal",{revealed:next});
@@ -308,6 +316,37 @@ async function toggleReveal(){
   requestNo++;
   board.revealed = next; updateHeader();
   if (next || tab==="notes") showTab("notes");
+  await refresh();
+}
+function phaseControls() {
+  const control = (phase, text, style="") =>
+    `<button class="btn ${style}" data-phase="${phase}" ${changingPhase || revealing ? "disabled" : ""}>${text}</button>`;
+  const actions = !board.gameEnded ? control("ended","게임 종료","line")
+    : control("game","게임 재개","line") + (board.tarotOpen ? control("ended","타로 닫기") : control("tarot","타로 열기"));
+  return `<div id="phaseControls" role="group" aria-label="학생 활동 관리">${actions}</div>`;
+}
+async function changePhase(phase) {
+  if (changingPhase || revealing) return;
+  const version = roomVersion;
+  const {gameEnded, tarotOpen} = board;
+  if (phase==="ended" && !gameEnded && !await ask("향 맞히기 게임을 종료할까요?",
+    "우리 반의 새 도전을 멈추고 점수와 기록은 그대로 남겨요. 다음 활동은 따로 열 수 있어요.", "게임 종료")) return;
+  if (tarotOpen && !await ask(phase==="game" ? "향 맞히기 게임을 재개할까요?" : "타로 활동을 닫을까요?",
+    "활동 중인 학생도 타로 화면에서 나와요.", phase==="game" ? "게임 재개" : "타로 닫기")) return;
+  if (version!==roomVersion || gameEnded!==board.gameEnded || tarotOpen!==board.tarotOpen) return;
+  changingPhase=true;
+  updateHeader();
+  const out=await api("phase",{phase});
+  if (version!==roomVersion) return;
+  changingPhase=false;
+  if (out.error) {updateHeader(); return message("sync",errorText(out));}
+  requestNo++;
+  board.gameEnded=out.gameEnded;
+  board.tarotOpen=out.tarotOpen;
+  if (board.gameEnded) window.pauseLessonTimer();
+  else board.revealed=false;
+  if ($("phaseControls")) paint();
+  updateHeader();
   await refresh();
 }
 function showTab(view, jump) {
@@ -332,8 +371,14 @@ function showTab(view, jump) {
   window.scrollTo(0,0); updateHeader();
 }
 function heading(title, subtitle, next, label) {
-  return `<div class="pane-head"><div><h1>${title}</h1><p class="intro">${subtitle}</p></div>
-    ${next ? `<button class="btn line" id="stageNext" data-next="${next}">${label} ${icon("next")}</button>` : ""}</div>`;
+  const manage = ["join","notes","rank"].includes(tab);
+  if (manage && board.gameEnded) subtitle = board.tarotOpen
+    ? "타로를 열었어요. 학생 화면에서 ‘마음의 향기 타로’를 눌러 주세요."
+    : "게임이 끝났어요. ‘타로 열기’를 누르면 학생 화면에 입장 버튼이 나타나요.";
+  return `<div class="pane-head"><div><h1>${title}</h1><p class="intro" role="status">${subtitle}</p></div>
+    <div class="pane-actions">${manage ? phaseControls() : ""}
+      ${next ? `<button class="btn line" id="stageNext" data-next="${next}">${label} ${icon("next")}</button>` : ""}
+    </div></div>`;
 }
 
 function join() {
@@ -348,7 +393,9 @@ function join() {
           <input readonly hidden class="input" id="address" aria-label="학생 입장 주소">
         </div>
       </section>
-      <section class="surface timing"><h2>남은 시간</h2><div data-lesson-timer></div></section>
+      <section class="surface timing">${board.gameEnded
+        ? `<h2>${board.tarotOpen ? "마음의 향기 타로 입장 중" : "향 맞히기 게임 종료"}</h2>`
+        : '<h2>남은 시간</h2><div data-lesson-timer></div>'}</section>
     </div>
     <div class="row between wrapx track-title"><h2>우리 반 진행 상황</h2>
       <button class="plain" id="checkNames" aria-expanded="false">참여 학생 보기</button></div>
@@ -544,6 +591,7 @@ function paint(){
   const render={practice,join,notes,rank,settings}[tab];
   if(!render) return;
   pane.innerHTML=render();
+  pane.querySelectorAll("[data-phase]").forEach(b=>b.onclick=()=>changePhase(b.dataset.phase));
   if ($("stageNext")) $("stageNext").onclick=e=>{
     const next=e.currentTarget.dataset.next;
     if(next==="finish") showTab("slides",16);

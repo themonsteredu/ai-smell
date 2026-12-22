@@ -55,7 +55,7 @@
 .student .input:focus { outline: 2px solid var(--teal); }
 .student .input::placeholder { color: #69756f; font-size: 16px; font-weight: 400; letter-spacing: -.02em; }
 .student .msg { border-radius: 10px; }
-.text-action, .job-link a {
+.text-action {
   border: 0;
   display: inline-flex;
   min-height: 44px;
@@ -68,7 +68,7 @@
   white-space: nowrap;
   text-decoration: none;
 }
-.text-action:hover, .job-link a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.text-action:hover { text-decoration: underline; text-underline-offset: 4px; }
 .student h1, .student h2 { letter-spacing: -.045em; line-height: 1.3; }
 .pending { display: grid; justify-items: center; gap: 20px; text-align: center; padding: 20vh 0; }
 
@@ -194,8 +194,7 @@
 .tips svg { align-self: center; color: var(--teal); width: 23px; height: 23px; }
 .tips h2 { font-size: 19px; font-weight: 600; }
 .tips p { color: var(--quiet); grid-column: 2; }
-.job-link { text-align: right; margin-top: 20px; }
-.further { margin-top: 32px; border-radius: var(--radius); background: var(--teal-l); padding: 24px 32px; }
+.further { margin-bottom: 24px; border-radius: var(--radius); background: var(--teal-l); padding: 24px 32px; }
 
 /* 향 설명 */
 .detail-bar { margin: clamp(18px, 3.5vh, 40px) 0; }
@@ -306,7 +305,8 @@
   .tips > div { gap: 4px 10px; }
   .tips p { grid-column: 2; }
   .tips h2 { font-size: 18px; }
-  .further { flex-direction: column; padding: 20px; }
+  .further { flex-direction: column; padding: 16px; gap: 12px; margin-bottom: 18px; }
+  .student .further .btn { width: 100%; padding-inline: 12px; }
   .further h2 { font-size: 21px; }
   .desk { grid-template-columns: 1fr; gap: 14px; }
   .detail-bar { margin: 12px 0 16px; }

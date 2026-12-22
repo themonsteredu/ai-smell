@@ -23,11 +23,16 @@ test("all required slides before student entry have a teacher script totalling t
   assert.equal(plan[12].seconds + plan[13].seconds, 120);
 });
 
-test("home keeps the class code entrance and links to the original tarot activity", () => {
+test("home keeps class entry without exposing extra activities to students", () => {
   const home = source("index.html");
   assert.match(home, /action="game.html"/);
-  assert.match(home, /href="tarot.html"/);
-  const tarot = source("tarot.html");
+  assert.match(home, /href="teacher\.html"/);
+  assert.doesNotMatch(home, /tarot|타로|job\.html|직업 탐색/i);
+  assert.doesNotMatch(source("student.js"), /job\.html/);
+});
+
+test("the original tarot design and images are preserved", () => {
+  const tarot = source("private/tarot.html");
   for (const path of ["cover", "hero", "back"]) assert.ok(tarot.includes("cards/" + path + ".jpg"));
   const images = new Set(tarot.match(/cards\/\d\d\.jpg/g));
   assert.equal(images.size, 42);

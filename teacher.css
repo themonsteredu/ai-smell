@@ -58,6 +58,7 @@ label .note{font-weight:400;margin-left:6px}
 .join-code b{font-size:26px;line-height:1.4;letter-spacing:.08em}
 #stats{font-size:16px;gap:8px;color:var(--mute);margin-right:auto}
 #stats b{color:var(--teal);background:var(--teal-l);padding:3px 10px;border-radius:7px}
+#stats.ended [data-clock-badge]{display:none}
 .controls{gap:6px}
 #rv{background:var(--soft);padding-inline:16px;min-height:40px}
 #rv.live{background:var(--teal);color:#fff}
@@ -77,6 +78,8 @@ label .note{font-weight:400;margin-left:6px}
 #pane{max-width:var(--max);padding:clamp(22px,3.6vh,48px) var(--margin) 40px;margin:0 auto}
 .pane-head{margin-bottom:clamp(20px,3.2vh,38px)}
 .pane-head .btn{flex:none}
+.pane-actions,#phaseControls{display:flex;align-items:center;gap:10px;flex:none}
+.pane-actions:has(#phaseControls) .btn{padding-inline:18px}
 .work-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
 .join-grid{grid-template-columns:1.32fr 1fr;align-items:stretch}
 .access,.timing{display:flex;align-items:center;justify-content:center}
@@ -134,6 +137,7 @@ dialog .row{justify-content:flex-end}
   #progress,.choose{gap:8px}.progress-item{padding:12px 9px}.progress-item span{font-size:13px}
   .choose-no{flex-direction:column;align-items:start}
   .intro{font-size:16px}.clock-controls{gap:6px}.clock-controls button{font-size:15px;padding-inline:10px}
+  .pane-actions:has(#phaseControls) .btn{font-size:15px;padding-inline:13px;gap:6px}
 }
 @media(max-width:760px){
   body{--margin:18px}.studio-head{height:68px}.studio-head .plain{font-size:14px;padding:0}
@@ -154,6 +158,7 @@ dialog .row{justify-content:flex-end}
   .controls{gap:0}.square{width:38px}
   #deck{height:calc(100dvh - 105px)}
   .pane-head{flex-wrap:wrap;gap:10px}
+  .pane-actions{flex-wrap:wrap;max-width:100%}
   .pane-head .btn{min-height:44px;font-size:15px;padding:0 16px}
   .work-grid{grid-template-columns:minmax(0,1fr)}
   #progress,.choose{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -168,6 +173,9 @@ dialog .row{justify-content:flex-end}
   .join-code{padding:0;margin:0}.room-tab{font-size:13px}
   .studio-logo+span{display:none}
   .room-line #counts{max-width:78px}
+  .pane-actions:has(#phaseControls) .btn{padding-inline:12px}
+  dialog{padding:24px 18px}
+  dialog .btn{padding-inline:18px}
   .clock-controls button{padding-inline:9px}.clock-controls button:first-child{min-width:82px}
   .samples{grid-template-columns:repeat(2,1fr)}
   .access{padding:14px;gap:14px}.access-code h2{font-size:17px}

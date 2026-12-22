@@ -47,6 +47,10 @@
     });
   }
   window.renderLessonTimer = paint;
+  window.pauseLessonTimer = () => {
+    paint();
+    if (state.until) { state = { seconds: remaining(), until: 0 }; save(); }
+  };
   addEventListener("storage", e => { if (e.key === key()) { state = read(); paint(); } });
   setInterval(paint, 500);
   paint();

@@ -15,6 +15,7 @@
 // 어떤 모델을 쓸지. 질문 1개당 대략:
 //   "claude-haiku-4-5-20251001"  → 약 3원  (빠르고 저렴, 수업용으로 충분)
 //   "claude-sonnet-4-6"          → 약 8원  (더 섬세한 답변)
+const { studentStatus } = require("../lib/classroom");
 const MODEL = "claude-haiku-4-5-20251001";
 
 // 답변 길이 상한. 늘릴수록 비용이 올라갑니다.
@@ -45,6 +46,13 @@ module.exports = async (req, res) => {
     return res.status(405).json({ error: "POST 요청만 받습니다." });
   }
 
+  res.setHeader?.("Cache-Control", "private, no-store");
+  try {
+    const access = await studentStatus(req.body || {});
+    if (!access.tarotOpen) return res.status(403).json({ error: "CLOSED" });
+  } catch {
+    return res.status(503).json({ error: "UNAVAILABLE" });
+  }
   const key = process.env.ANTHROPIC_API_KEY;
 
   // 키가 아직 등록되지 않았으면 앱이 미리 준비된 답변으로 넘어갑니다.

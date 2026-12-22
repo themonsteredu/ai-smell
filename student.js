@@ -44,6 +44,7 @@ function icon(name) {
 }
 
 let me = null, attempts = [], revealed = false, answers = [], cur = null, draft = {};
+let gameEnded = false, tarotOpen = false;
 let busy = false, timer, revision = 0;
 const of = n => attempts.filter(a => a.scent_no === n);
 const points = n => POINTS[of(n).find(a => a.correct)?.attempt_no - 1] || 0;
@@ -51,8 +52,11 @@ const finished = n => points(n) > 0 || of(n).length >= POINTS.length;
 const total = () => BOTTLES.reduce((sum, n) => sum + points(n), 0);
 const credentials = () => ({ code: me.code, nickname: me.nickname, token: me.token });
 const draftKey = () => KEY + "_draft_" + me.code + "_" + me.token;
-function load() {
-  try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; }
+function load(storage) {
+  try { return JSON.parse(window[storage].getItem(KEY)); } catch { return null; }
+}
+function rememberTab() {
+  try { sessionStorage.setItem(KEY, JSON.stringify(me)); } catch {}
 }
 function saveDraft() {
   try { sessionStorage.setItem(draftKey(), JSON.stringify(draft)); } catch {}
@@ -61,9 +65,11 @@ function forget() {
   stopSync();
   try {
     if (me) sessionStorage.removeItem(draftKey());
-    if (load()?.token === me?.token) localStorage.removeItem(KEY);
+    if (load("sessionStorage")?.token === me?.token) sessionStorage.removeItem(KEY);
+    if (load("localStorage")?.token === me?.token) localStorage.removeItem(KEY);
   } catch {}
   me = null; cur = null; attempts = []; draft = {}; revealed = false; answers = [];
+  gameEnded = tarotOpen = false;
   $("identity").textContent = "학생용";
   $("sync").classList.add("hidden");
 }
@@ -178,6 +184,10 @@ function stopSync() {
   clearTimeout(timer);
   revision++;
 }
+function hideActivity() {
+  tarotOpen = false;
+  document.querySelector(".further")?.remove();
+}
 function scheduleSync() {
   if (me && !busy && !document.hidden) {
     clearTimeout(timer);
@@ -188,10 +198,11 @@ async function sync(statusOnly = false) {
   if (!me || busy) return;
   stopSync();
   const id = revision;
-  const out = statusOnly ? await api("status", { code: me.code }) : await api("state", credentials());
+  const out = await api(statusOnly ? "status" : "state", credentials());
   if (id !== revision) return;
   if (out.error === "NO_ROOM" || out.error === "NO_PLAYER") return leave(ERR[out.error]);
   if (out.error) {
+    hideActivity();
     if (!$("leave")) {
       screen(`<div class="pending"><h1>수업을 불러오지 못했어요</h1>
         <p>${esc(ERR[out.error] || ERR.SERVER_ERROR)}</p>
@@ -205,9 +216,12 @@ async function sync(statusOnly = false) {
   } else {
     message("sync", "");
     const wasRevealed = revealed, count = attempts.length, hadAnswers = answers.length;
+    const wasEnded = gameEnded, wasOpen = tarotOpen;
     if (!statusOnly) attempts = (out.attempts || []).sort((a, b) => a.attempt_no - b.attempt_no);
     revealed = Boolean(out.revealed);
     answers = revealed ? out.answers || [] : [];
+    gameEnded = out.gameEnded === true;
+    tarotOpen = gameEnded && out.tarotOpen === true;
     if (!$("leave")) {
       $("identity").innerHTML = `<span class="class-id">수업 ${esc(me.code)}</span>
         <span class="student-name">${esc(me.team)} 모둠 <strong>${esc(me.nickname)}</strong></span>
@@ -216,20 +230,28 @@ async function sync(statusOnly = false) {
         if (!busy && confirm("수업에서 나갈까요? 점수는 남지만 같은 별명으로 다시 들어올 수 없어요.")) leave();
       };
       home();
-    } else if (wasRevealed !== revealed || hadAnswers !== answers.length) home();
+    } else if (wasRevealed !== revealed || hadAnswers !== answers.length || wasEnded !== gameEnded || wasOpen !== tarotOpen) home();
     else if (count !== attempts.length) cur ? scentScreen(cur) : home();
   }
   scheduleSync();
 }
 function resume() {
+  rememberTab();
   screen('<p class="pending" role="status">수업을 불러오는 중이에요.</p>');
   try { draft = JSON.parse(sessionStorage.getItem(draftKey())) || {}; } catch {}
   sync();
 }
+function suspend() {
+  if (!$("leave")) return;
+  stopSync();
+  hideActivity();
+}
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && $("leave")) sync();
-  else clearTimeout(timer);
+  if (document.hidden) suspend();
+  else if ($("leave")) sync();
 });
+window.addEventListener("pagehide", suspend);
+window.addEventListener("pageshow", e => { if (e.persisted && $("leave")) sync(); });
 window.addEventListener("online", () => { if ($("leave")) sync(); });
 
 /* 다섯 병과 개인 진행도 */
@@ -242,7 +264,8 @@ function score() {
 }
 function pick(n) {
   const pts = points(n);
-  const label = pts ? `성공 +${pts}점` : finished(n) ? "도전 완료" : of(n).length ?
+  const label = pts ? `성공 +${pts}점` : finished(n) ? "도전 완료" :
+    gameEnded ? (of(n).length ? "기록 보기" : "기록 없음") : of(n).length ?
     `${POINTS.length - of(n).length}회 남음` : draft[n] ? "이어서 쓰기" : "도전하기";
   const state = pts ? "hit" : finished(n) ? "out" : "";
   const name = revealed ? answers[n - 1] || "공개 중" : label;
@@ -256,21 +279,23 @@ function home() {
   const done = BOTTLES.every(finished);
   screen(`
     <div class="home-heading">
-      <div><h1>${revealed ? "다섯 가지 향의 정답" : done ? "다섯 병을 모두 마쳤어요!" : "어떤 향을 맡아 볼까요?"}</h1>
-      <p>${revealed ? "정답 공개 중에는 도전이 잠시 멈춰요. 병을 눌러 내가 쓴 설명을 읽어 보세요." :
+      <div><h1>${gameEnded ? "향 맞히기가 끝났어요" : revealed ? "다섯 가지 향의 정답" : done ? "다섯 병을 모두 마쳤어요!" : "어떤 향을 맡아 볼까요?"}</h1>
+      <p>${gameEnded ? "병을 누르면 내가 쓴 설명을 다시 볼 수 있어요." :
+        revealed ? "정답 공개 중에는 도전이 잠시 멈춰요. 병을 눌러 내가 쓴 설명을 읽어 보세요." :
         done ? "내가 쓴 설명과 친구들의 설명을 비교해 보세요." : "시향지와 같은 번호의 병을 골라 주세요."}</p></div>
       ${score()}
     </div>
-    <div class="shelf">${BOTTLES.map(pick).join("")}</div>
-    ${done || revealed ? `
+    ${tarotOpen ? `
       <div class="further"><h2>내 마음과 어울리는 향은?</h2>
-        <a href="tarot.html" class="btn">마음의 향기 타로 ${icon("next")}</a></div>` : `
+        <a id="tarot" href="tarot.html" class="btn">마음의 향기 타로 ${icon("next")}</a></div>` : ""}
+    <div class="shelf">${BOTTLES.map(pick).join("")}</div>
+    ${done || revealed || gameEnded ? "" : `
       <section class="tips" aria-label="도전 방법">
         <div>${icon("drop")}<h2>시향지로 맡기</h2><p>병에 코를 대지 않아요. 다른 향을 맡기 전에 코를 잠시 쉬게 해 주세요.</p></div>
         <div>${icon("pen")}<h2>향 이름은 비밀</h2><p>향료 이름 대신 닮은 것, 느낌, 세기를 한 문장에 담아 보세요.</p></div>
         <div>${icon("star")}<h2>한 병에 세 번 도전</h2><p>AI가 첫 번째에 맞히면 3점, 두 번째는 2점, 세 번째는 1점이에요.</p></div>
-      </section>`}
-    <div class="job-link"><a href="job.html">조향사는 어떤 일을 할까요? ${icon("next")}</a></div>`);
+      </section>`}`);
+  if ($("tarot")) $("tarot").onclick = rememberTab;
   document.querySelectorAll(".pick").forEach(b => b.onclick = () => scentScreen(Number(b.dataset.no)));
 }
 
@@ -282,7 +307,7 @@ function feedback(a, latest) {
     <small>${a.attempt_no}번째 설명</small><p class="said">${esc(a.description)}</p>
     <strong>${title}</strong>
     ${a.ai_reason ? `<p>${esc(a.ai_reason)}</p>` : ""}
-    ${a.ai_ask && !a.correct && (!latest || (!revealed && !finished(cur))) ? `<p class="ask">${esc(a.ai_ask)}</p>` : ""}
+    ${a.ai_ask && !a.correct && (!latest || (!revealed && !gameEnded && !finished(cur))) ? `<p class="ask">${esc(a.ai_ask)}</p>` : ""}
   </div>`;
 }
 function editor(n) {
@@ -308,16 +333,17 @@ function editor(n) {
 }
 function result(n, next) {
   const title = revealed ? `${n}번 향 · ${esc(answers[n - 1] || "정답을 불러오는 중")}` :
-    points(n) ? "내 설명으로 AI가 향을 찾았어요!" : "세 번의 도전을 마쳤어요";
-  const subtitle = revealed ? "향이 떠오르게 하는 단어는 무엇이었나요?" :
+    gameEnded ? "향 맞히기가 끝났어요" : points(n) ? "내 설명으로 AI가 향을 찾았어요!" : "세 번의 도전을 마쳤어요";
+  const subtitle = gameEnded && !of(n).length ? "이 향에 남긴 설명이 없어요." :
+    revealed || gameEnded ? "향이 떠오르게 하는 단어는 무엇이었나요?" :
     next ? "다른 향을 맡기 전에 잠깐 쉬어 주세요." : "다섯 병을 모두 마쳤어요. 내 기록을 살펴보세요.";
   return `<section class="outcome"><h2>${title}</h2><p>${subtitle}</p>
-    <button class="btn" id="forward">${revealed || !next ? "다섯 병 한눈에 보기" : `${next}번 향에 도전하기`} ${icon("next")}</button></section>`;
+    <button class="btn" id="forward">${!next ? "다섯 병 한눈에 보기" : `${next}번 향에 도전하기`} ${icon("next")}</button></section>`;
 }
 function scentScreen(n) {
   cur = n;
-  const a = of(n), closed = finished(n) || revealed;
-  const next = [...BOTTLES.slice(n), ...BOTTLES.slice(0, n - 1)].find(i => !finished(i));
+  const a = of(n), closed = finished(n) || revealed || gameEnded;
+  const next = !revealed && !gameEnded && [...BOTTLES.slice(n), ...BOTTLES.slice(0, n - 1)].find(i => !finished(i));
   const history = a.slice(0, -1).reverse();
   screen(`
     <div class="detail-bar"><button class="text-action" id="back">${icon("back")} 병 고르기</button>${score()}</div>
@@ -326,7 +352,7 @@ function scentScreen(n) {
         <div class="sample-title">
           ${bottleSvg(n, points(n) ? "hit" : finished(n) ? "out" : "")}
           <div><h1>${n}번 향</h1>
-            <p>${revealed ? "정답 공개" : closed ? "도전 완료" : `${a.length + 1}번째 도전 · 성공 시 ${POINTS[a.length]}점`}</p></div>
+            <p>${revealed ? "정답 공개" : gameEnded ? "게임 종료" : closed ? "도전 완료" : `${a.length + 1}번째 도전 · 성공 시 ${POINTS[a.length]}점`}</p></div>
         </div>
         ${a.length ? feedback(a.at(-1), true) : ""}
       </aside>
@@ -337,7 +363,7 @@ function scentScreen(n) {
   $("back").onclick = home;
   if (closed) {
     $("forward").onclick = () => {
-      if (!revealed && next) scentScreen(next);
+      if (next) scentScreen(next);
       else home();
     };
     return;
@@ -369,7 +395,7 @@ function scentScreen(n) {
 }
 
 async function send() {
-  if (busy || revealed || !cur || finished(cur)) return;
+  if (busy || revealed || gameEnded || !cur || finished(cur)) return;
   const n = cur, text = $("desc").value.trim().replace(/\s+/g, " ");
   if (text.length < 10) return message("smsg", "조금 더 자세히 써 주세요. 열 글자 이상이 필요해요.");
   busy = true;
@@ -389,16 +415,17 @@ async function send() {
     if (finished(n)) { delete draft[n]; saveDraft(); }
   }
   if (out.error === "REVEALED") revealed = true;
+  if (out.error === "GAME_ENDED") gameEnded = true;
   busy = false;
   document.querySelectorAll("button, textarea").forEach(el => el.disabled = false);
   btn.innerHTML = label;
-  if (revealed) home();
+  if (revealed || gameEnded) home();
   else if (!out.error) scentScreen(n);
   else if (out.error !== "DONE") {
     const msg = out.error === "BANNED" ? `‘${out.word}’ 같은 향료 이름은 빼고 설명해 주세요.` : ERR[out.error] || ERR.SERVER_ERROR;
     message("smsg", msg);
   }
-  if (out.error === "DONE" || out.error === "REVEALED" || out.error === "NETWORK") {
+  if (["DONE", "REVEALED", "GAME_ENDED", "NETWORK"].includes(out.error)) {
     btn.disabled = true;
     await sync();
     btn.disabled = false;
@@ -407,8 +434,10 @@ async function send() {
 
 (function start() {
   const preset = new URLSearchParams(location.search).get("code") || "";
-  const saved = load();
-  if (saved?.code && saved.token && (!preset || String(saved.code) === preset)) {
+  const saved = [load("sessionStorage"), load("localStorage")].find(
+    session => session?.code && session.token && (!preset || String(session.code) === preset)
+  );
+  if (saved) {
     me = saved;
     return resume();
   }
